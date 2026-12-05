@@ -37,6 +37,19 @@ module.exports = defineConfig([
           ],
         },
       ],
+
+      // No barrel files
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ExportAllDeclaration',
+          message: 'No barrel files. Import directly from the source file.',
+        },
+        {
+          selector: 'ExportNamedDeclaration[source]',
+          message: 'No barrel files. Import directly from the source file.',
+        },
+      ],
     },
   },
   {

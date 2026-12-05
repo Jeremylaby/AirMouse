@@ -11,6 +11,8 @@ Feature based:
 - `src/features/<feature>/` – everything for one feature (components, hooks, logic).
 - `src/shared/` – code used by many features (theme, utils, common components).
 
+No barrel files (`index.ts` that re-exports). Import directly from the source file. ESLint enforces this.
+
 Keep the number of screens minimal. Prefer adding to an existing screen over a new one.
 
 ## Commands
