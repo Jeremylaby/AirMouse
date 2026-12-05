@@ -52,3 +52,13 @@ To check it: `npm config get registry` should print `https://registry.npmjs.org/
 ## Testing on mobile devices
 
 See [Testing on Devices](../docs/Testing%20on%20Devices.md) for step-by-step instructions for Android and iOS.
+
+## Analyzing gesture recordings
+
+Prints per-step maxima (|acc|, roll angle, swing angle, ω_v) and pose signs, and writes a self-contained HTML report with charts and the thresholds from the recording's `config`:
+
+```sh
+npm run analyze -- [-o report.html] recording.json [more.json ...]   # default output: analysis.html
+```
+
+The rotation axis mapping is the `ROTATION_AXES` constant at the top of `scripts/analyze-recording.mjs`; keep it in sync with `rotationRate()`.
