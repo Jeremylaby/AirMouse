@@ -50,6 +50,15 @@ function isPassed(expected: GestureType | null, received: GestureType[]) {
     : received.includes(expected);
 }
 
+// Gestures other than the expected one. A passed step with extras would fail
+// replay, which wants exactly the expected gesture and nothing else.
+export function extraGestures(
+  expected: GestureType | null,
+  received: GestureType[],
+) {
+  return received.filter((g) => g !== expected);
+}
+
 export function useGestureTest() {
   const engine = useRef(createGestureEngine(gestureConfig));
   const latest = useRef<{
@@ -139,7 +148,8 @@ export function useGestureTest() {
 
   const start = useCallback(
     (sequence: GestureSequence) => {
-      engine.current.reset();
+      // A running recording needs one continuous engine, like replay.
+      if (!recordingRef.current) engine.current.reset();
       latest.current.lastGesture = null;
       steps.current = [];
       recordedSequence.current = sequence.name;
@@ -172,11 +182,18 @@ export function useGestureTest() {
   const startRecording = useCallback(() => {
     samples.current = [];
     steps.current = [];
+    engine.current.reset();
+    if (runRef.current) {
+      // Restart the current step so its times fall inside the recording.
+      startStep();
+      runRef.current = { ...runRef.current, received: [], passed: false };
+      setRunState(runRef.current);
+    }
     recordedSequence.current = runRef.current?.sequence.name ?? 'Raw';
     setRecorded(null);
     recordingRef.current = true;
     setRecording(true);
-  }, []);
+  }, [startStep]);
 
   const toggleRecording = useCallback(() => {
     if (recordingRef.current) stopRecording();
