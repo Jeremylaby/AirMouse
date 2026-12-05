@@ -9,7 +9,8 @@ import { basename } from 'node:path';
 // Flip here (and there) if device verification shows another mapping.
 const ROTATION_AXES = { x: 'beta', y: 'gamma', z: 'alpha' };
 
-const ROLL_WINDOW_MS = 500; // formula 5, roll window
+const DEFAULT_ROLL_WINDOW_MS = 500; // when the recording has no config
+const DEFAULT_ENTER_MAX_DEG = 45; // when the recording has no config
 const CALM_POSE_SPEED = 20; // deg/s, "calm" for pose sign summary
 const MAX_POINTS = 1500; // per chart, min/max decimated
 
@@ -18,7 +19,10 @@ const len = (v) => Math.hypot(v.x, v.y, v.z);
 const sign = (v) => (v < 0 ? '-' : '+');
 const max = (a) => a.reduce((m, v) => (v > m ? v : m), -Infinity);
 const min = (a) => a.reduce((m, v) => (v < m ? v : m), Infinity);
-const maxAbs = (a) => Math.max(...a.map(Math.abs), 0);
+const maxAbs = (a) =>
+  a.reduce((m, v) => (Math.abs(v) > m ? Math.abs(v) : m), 0);
+// Signed value at the largest |x|.
+const peak = (a) => a.reduce((m, v) => (Math.abs(v) > Math.abs(m) ? v : m), 0);
 const mean = (a) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN);
 const f = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : '-');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -37,6 +41,7 @@ function compute(rec) {
     dt: [],
     accMag: [],
     gMag: [],
+    accGMag: [],
     g: { x: [], y: [], z: [] },
     theta: [],
     axis: [],
@@ -50,6 +55,8 @@ function compute(rec) {
   let cum = 0;
   let swing = 0;
   let calmSince = null;
+  const rollWindowMs = cfg?.roll?.maxDurationMs ?? DEFAULT_ROLL_WINDOW_MS;
+  const enterDeg = cfg?.pose?.enterMaxDeg ?? DEFAULT_ENTER_MAX_DEG;
   let prev = null;
   for (let k = 0; k < n; k++) {
     const smp = rec.samples[k];
@@ -78,23 +85,37 @@ function compute(rec) {
     // formula 5: trapezoid integrals (dt in seconds)
     const dt = prev ? (smp.t - prev.t) / 1000 : 0;
     cum += prev ? ((w.y + prev.w.y) / 2) * dt : 0;
-    swing += prev ? ((wv + prev.wv) / 2) * dt : 0;
-    // formula 7: zero the swing angle after a calm period (needs config)
-    const c = cfg?.swing;
-    if (c) {
-      if (wm < c.recenterCalmSpeed) {
-        calmSince ??= smp.t;
-        if (smp.t - calmSince >= c.recenterCalmMs) swing = 0;
-      } else calmSince = null;
+    // Swing exists only on the side (dominant axis x within enterMaxDeg).
+    const onSide = axis === 'x' && theta <= enterDeg;
+    if (!onSide) {
+      swing = 0;
+      calmSince = null;
+    } else {
+      swing += prev ? ((wv + prev.wv) / 2) * dt : 0;
+      // formula 7: recenter when calm near center, or when stuck out (needs config)
+      const c = cfg?.swing;
+      if (c) {
+        if (wm < c.recenterCalmSpeed) {
+          calmSince ??= smp.t;
+          const calmFor = smp.t - calmSince;
+          if (
+            (Math.abs(swing) < c.centerDeg && calmFor >= c.recenterCalmMs) ||
+            calmFor >= c.stuckRecenterMs
+          ) {
+            swing = 0;
+          }
+        } else calmSince = null;
+      }
     }
     rollCum.push(cum);
     // roll angle over the last ROLL_WINDOW_MS
     let j = k;
-    while (j > 0 && smp.t - rec.samples[j - 1].t <= ROLL_WINDOW_MS) j--;
+    while (j > 0 && smp.t - rec.samples[j - 1].t <= rollWindowMs) j--;
     s.t.push(smp.t);
-    s.dt.push(dt * 1000);
+    s.dt.push(prev ? dt * 1000 : NaN);
     s.accMag.push(len(smp.acc));
     s.gMag.push(gm);
+    s.accGMag.push(len(smp.accG));
     for (const a of AXES) s.g[a].push(g[a]);
     s.theta.push(theta);
     s.axis.push(axis);
@@ -139,7 +160,7 @@ function summarize(name, rec, s) {
   );
   log();
   log(
-    'step  expected     |acc|max  |roll500|max  |swing|max  |w_v|max  |w|max   received',
+    'step  expected     |acc|max  roll@peak  swing@peak  w_v@peak  |w|max   received (signed values at largest |x|)',
   );
   rec.steps.forEach((step) => {
     const idx = stepRange(rec, s, step);
@@ -150,9 +171,9 @@ function summarize(name, rec, s) {
         String(step.index).padEnd(5),
         String(step.expected ?? 'null').padEnd(12),
         f(maxAbs(pick(s.accMag))).padStart(8),
-        f(maxAbs(pick(s.rollAngle))).padStart(13),
-        f(maxAbs(pick(s.swingAngle))).padStart(11),
-        f(maxAbs(pick(s.omegaV))).padStart(9),
+        f(peak(pick(s.rollAngle))).padStart(13),
+        f(peak(pick(s.swingAngle))).padStart(11),
+        f(peak(pick(s.omegaV))).padStart(9),
         f(maxAbs(pick(s.omegaMag))).padStart(7),
         '  ' + got,
       ].join(' '),
@@ -161,9 +182,11 @@ function summarize(name, rec, s) {
   // Pose signs: mean g per axis over calm samples, grouped by dominant axis and sign.
   log();
   log('pose signs (calm samples, mean g in m/s2 per dominant axis and sign):');
+  const enterDeg = rec.config?.pose?.enterMaxDeg ?? DEFAULT_ENTER_MAX_DEG;
   const groups = new Map();
   for (let k = 0; k < s.t.length; k++) {
     if (s.omegaMag[k] >= CALM_POSE_SPEED || s.gMag[k] === 0) continue;
+    if (!(s.theta[k] <= enterDeg)) continue;
     const key = s.axis[k] + sign(s.g[s.axis[k]][k]);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(k);
@@ -208,10 +231,17 @@ function decimate(t, y) {
 function chart(title, unit, rec, s, series, lines) {
   const t0 = s.t[0] ?? 0;
   const t1 = s.t[s.t.length - 1] ?? 1;
-  const vals = series.flatMap((x) => x.y.filter(Number.isFinite));
-  const all = [...vals, ...lines.map((l) => l.v)];
-  let lo = Math.min(...all, 0);
-  let hi = Math.max(...all, 0);
+  let lo = 0;
+  let hi = 0;
+  for (const v of [
+    ...lines.map((l) => l.v),
+    ...series.flatMap((x) => [min(x.y), max(x.y)]),
+  ]) {
+    if (Number.isFinite(v)) {
+      lo = Math.min(lo, v);
+      hi = Math.max(hi, v);
+    }
+  }
   if (hi - lo < 1e-9) hi = lo + 1;
   const m = (hi - lo) * 0.05;
   lo -= m;
@@ -291,7 +321,13 @@ function section(name, rec, s, summary) {
       'm/s²',
       rec,
       s,
-      [ser('x', s.g.x), ser('y', s.g.y), ser('z', s.g.z), ser('|g|', s.gMag)],
+      [
+        ser('x', s.g.x),
+        ser('y', s.g.y),
+        ser('z', s.g.z),
+        ser('|g|', s.gMag),
+        ser('|accG|', s.accGMag),
+      ],
       [],
     ),
     chart(
@@ -402,10 +438,12 @@ const args = process.argv.slice(2);
 let outPath = 'analysis.html';
 const files = [];
 for (let i = 0; i < args.length; i++) {
-  if (args[i] === '-o' || args[i] === '--out') outPath = args[++i];
-  else files.push(args[i]);
+  if (args[i] === '-o' || args[i] === '--out') {
+    outPath = args[++i];
+    if (!outPath) break;
+  } else files.push(args[i]);
 }
-if (!files.length) {
+if (!files.length || !outPath) {
   process.stderr.write(
     'Usage: npm run analyze -- [-o out.html] <recording.json...>\n',
   );
