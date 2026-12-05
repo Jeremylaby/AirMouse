@@ -6,6 +6,7 @@ export const colors = {
   accent: '#0A84FF',
   onAccent: '#FFFFFF',
   success: '#1F9D55',
+  warning: '#B26A00',
   danger: '#D93025',
   disabled: '#C7C7CC',
 } as const;
