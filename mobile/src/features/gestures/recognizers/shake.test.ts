@@ -1,6 +1,6 @@
 import {
   feed,
-  pointing,
+  pointingVariants,
   SampleStream,
   scale,
   X,
@@ -54,6 +54,6 @@ test('once: long shake fires once, again after calm', () => {
   expect(feed(shake({ trigger: 'once' }), s)).toEqual(['shake', 'shake']);
 });
 
-test('pointing gives nothing', () => {
-  expect(feed(shake(), pointing(4000))).toEqual([]);
+test.each(Object.entries(pointingVariants))('%s gives nothing', (_, make) => {
+  expect(feed(shake(), make(6000))).toEqual([]);
 });

@@ -1,7 +1,10 @@
 import {
   feed,
-  pointing,
+  pointingVariants,
   SampleStream,
+  scale,
+  timings,
+  toRotRate,
   X,
   Y,
   Z,
@@ -9,61 +12,82 @@ import {
 import { gestureConfig } from '@/features/gestures/config';
 import { RollRecognizer } from '@/features/gestures/recognizers/roll';
 import { rollRightSign } from '@/features/gestures/signs';
+import type { MotionSample } from '@/features/motion/types';
 
 const roll = (overrides = {}) =>
-  new RollRecognizer({ ...gestureConfig.roll, ...overrides });
+  new RollRecognizer(
+    { ...gestureConfig.roll, ...overrides },
+    gestureConfig.sensor,
+  );
 const RIGHT = 90 * rollRightSign;
 
-test('roll right and back (repeat): rollRight, rollLeft', () => {
-  const s = new SampleStream('faceUp')
-    .rest(300)
-    .rotate(Y, RIGHT, 300)
-    .rest(500)
-    .rotate(Y, -RIGHT, 300)
-    .rest(300)
-    .build();
-  expect(feed(roll(), s)).toEqual(['rollRight', 'rollLeft']);
+describe.each(timings)('timing %o', (opts) => {
+  const from = () => new SampleStream('faceUp', opts);
+
+  test('roll right and back (repeat): rollRight, rollLeft', () => {
+    const s = from()
+      .rest(300)
+      .rotate(Y, RIGHT, 300)
+      .rest(500)
+      .rotate(Y, -RIGHT, 300)
+      .rest(500)
+      .build();
+    expect(feed(roll(), s)).toEqual(['rollRight', 'rollLeft']);
+  });
+
+  test('roll past maxAngleDeg is a flip, not a roll', () => {
+    const s = from().rest(300).rotate(Y, -180, 500).rest(500).build();
+    expect(feed(roll(), s)).toEqual([]);
+  });
+
+  test('slow or small rotation gives nothing', () => {
+    expect(feed(roll(), from().rotate(Y, 90, 1500).build())).toEqual([]);
+    expect(feed(roll(), from().rotate(Y, 45, 200).build())).toEqual([]);
+  });
+
+  test('rotation around other axes gives nothing', () => {
+    const s = from().rotate(X, 90, 300).rotate(Z, 90, 300).build();
+    expect(feed(roll(), s)).toEqual([]);
+  });
+
+  test('once: return roll is swallowed, then rearmed', () => {
+    const s = from()
+      .rest(300)
+      .rotate(Y, RIGHT, 300)
+      .rest(500)
+      .rotate(Y, -RIGHT, 300)
+      .rest(500)
+      .rotate(Y, -RIGHT, 300)
+      .rest(500)
+      .build();
+    expect(feed(roll({ trigger: 'once' }), s)).toEqual([
+      'rollRight',
+      'rollLeft',
+    ]);
+  });
+
+  test('repeat: minIntervalMs drops quick repeats', () => {
+    const s = from()
+      .rest(300)
+      .rotate(Y, RIGHT, 300)
+      .rest(300)
+      .rotate(Y, -RIGHT, 300)
+      .rest(500)
+      .build();
+    expect(feed(roll({ minIntervalMs: 1500 }), s)).toEqual(['rollRight']);
+  });
 });
 
-test('one long rotation gives one event', () => {
-  const s = new SampleStream('faceUp').rotate(Y, -180, 400).rest(300).build();
-  expect(feed(roll(), s)).toEqual(['rollLeft']);
+test('no integration across a sample gap', () => {
+  const at = (t: number): MotionSample => ({
+    t,
+    acc: { x: 0, y: 0, z: 0 },
+    accG: { x: 0, y: 0, z: 9.81 },
+    rotRate: toRotRate(scale(Y, 40)),
+  });
+  expect(feed(roll(), [at(0), at(2000), at(2010), at(4000)])).toEqual([]);
 });
 
-test('slow or small rotation gives nothing', () => {
-  const slow = new SampleStream('faceUp').rotate(Y, 90, 1500).build();
-  expect(feed(roll(), slow)).toEqual([]);
-  const small = new SampleStream('faceUp').rotate(Y, 45, 200).build();
-  expect(feed(roll(), small)).toEqual([]);
-});
-
-test('rotation around other axes gives nothing', () => {
-  const s = new SampleStream('faceUp')
-    .rotate(X, 90, 300)
-    .rotate(Z, 90, 300)
-    .build();
-  expect(feed(roll(), s)).toEqual([]);
-});
-
-test('once: return roll is swallowed, then rearmed', () => {
-  const s = new SampleStream('faceUp')
-    .rotate(Y, RIGHT, 300)
-    .rest(500)
-    .rotate(Y, -RIGHT, 300)
-    .rest(500)
-    .rotate(Y, -RIGHT, 300)
-    .build();
-  expect(feed(roll({ trigger: 'once' }), s)).toEqual(['rollRight', 'rollLeft']);
-});
-
-test('repeat: minIntervalMs drops quick repeats', () => {
-  const s = new SampleStream('faceUp')
-    .rotate(Y, RIGHT, 300)
-    .rotate(Y, -RIGHT, 300)
-    .build();
-  expect(feed(roll({ minIntervalMs: 1000 }), s)).toEqual(['rollRight']);
-});
-
-test('pointing gives nothing', () => {
-  expect(feed(roll(), pointing(4000))).toEqual([]);
+test.each(Object.entries(pointingVariants))('%s gives nothing', (_, make) => {
+  expect(feed(roll(), make(6000))).toEqual([]);
 });

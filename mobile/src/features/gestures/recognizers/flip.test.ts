@@ -1,14 +1,29 @@
 import {
   feed,
-  pointing,
+  pointingVariants,
   SampleStream,
   Y,
 } from '@/features/gestures/__fixtures__/synthetic';
 import { gestureConfig } from '@/features/gestures/config';
+import { PoseTracker } from '@/features/gestures/poseTracker';
 import { FlipRecognizer } from '@/features/gestures/recognizers/flip';
 
 const flip = (overrides = {}) =>
   new FlipRecognizer({ ...gestureConfig.flip, ...overrides });
+
+test('busy only while a flip will follow', () => {
+  const s = new SampleStream('faceUp')
+    .rest(600) // startup on faceUp: nothing can follow
+    .rotate(Y, 180, 500)
+    .rest(1000)
+    .build();
+  const r = flip();
+  const poses = new PoseTracker(gestureConfig.pose);
+  const busy = s.map((x) => (r.update(x, poses.update(x)), r.isBusy()));
+  expect(busy.slice(0, 60).some(Boolean)).toBe(false); // startup
+  expect(busy.slice(60).some(Boolean)).toBe(true); // faceDown held
+  expect(busy[busy.length - 1]).toBe(false); // flipDown emitted
+});
 
 test('flipDown once while held, flipUp once on return', () => {
   const s = new SampleStream('faceUp', { tremor: 0.3 })
@@ -70,6 +85,6 @@ test('starting face down: flipUp only', () => {
   expect(feed(flip(), s)).toEqual(['flipUp']);
 });
 
-test('pointing gives nothing', () => {
-  expect(feed(flip(), pointing(4000))).toEqual([]);
+test.each(Object.entries(pointingVariants))('%s gives nothing', (_, make) => {
+  expect(feed(flip(), make(6000))).toEqual([]);
 });

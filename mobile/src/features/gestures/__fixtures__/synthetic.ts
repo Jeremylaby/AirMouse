@@ -58,11 +58,20 @@ export function up(pose: Exclude<Pose, 'between'>): Vec3 {
 }
 
 // Inverse of rotationRate(): phone-axis rates → raw Expo fields.
-function toRotRate(w: Vec3): MotionSample['rotRate'] {
+export function toRotRate(w: Vec3): MotionSample['rotRate'] {
   return { alpha: w.z, beta: w.x, gamma: w.y };
 }
 
-type Options = { dtMs?: number; tremor?: number; seed?: number };
+export type StreamOptions = {
+  dtMs?: number; // nominal sample interval
+  jitterMs?: number; // ± random change of each interval
+  duplicateEvery?: number; // every n-th sample is repeated with the same t
+  tremor?: number; // random noise: m/s² and 10× in deg/s
+  handAccel?: number; // slow hand acceleration, m/s² peak
+  seed?: number;
+};
+
+const zero: Vec3 = { x: 0, y: 0, z: 0 };
 
 // Builder for a continuous sample stream.
 // Rotations are of the phone around a phone-fixed axis (right-hand rule),
@@ -70,16 +79,24 @@ type Options = { dtMs?: number; tremor?: number; seed?: number };
 export class SampleStream {
   private t = 0;
   private g: Vec3;
+  private count = 0;
   private readonly samples: MotionSample[] = [];
-  private readonly dtMs: number;
-  private readonly tremor: number;
-  private seed: number;
+  private readonly opts: Required<StreamOptions>;
 
-  constructor(start: Exclude<Pose, 'between'> | Vec3, opts: Options = {}) {
+  constructor(
+    start: Exclude<Pose, 'between'> | Vec3,
+    opts: StreamOptions = {},
+  ) {
     this.g = typeof start === 'string' ? poseGravity(start) : start;
-    this.dtMs = opts.dtMs ?? 10;
-    this.tremor = opts.tremor ?? 0; // m/s² and 10× in deg/s
-    this.seed = opts.seed ?? 1;
+    this.opts = {
+      dtMs: 10,
+      jitterMs: 0,
+      duplicateEvery: 0,
+      tremor: 0,
+      handAccel: 0,
+      seed: 1,
+      ...opts,
+    };
   }
 
   rest(ms: number): this {
@@ -126,27 +143,38 @@ export class SampleStream {
     return this.samples;
   }
 
+  // Current vertical (up) axis in phone coordinates.
+  vertical(): Vec3 {
+    return scale(this.g, 1 / Math.sqrt(dot(this.g, this.g)));
+  }
+
   private segment(
     ms: number,
     motion: (tau: number) => { angle: number; rate: number },
     axis: Vec3,
-    acc: (tau: number) => Vec3 = () => ({ x: 0, y: 0, z: 0 }),
+    acc: (tau: number) => Vec3 = () => zero,
   ): this {
+    const { dtMs, jitterMs, duplicateEvery, tremor } = this.opts;
     const g0 = this.g;
-    for (let elapsed = this.dtMs; elapsed <= ms; elapsed += this.dtMs) {
+    let elapsed = 0;
+    while (elapsed < ms) {
+      const dt = Math.max(1, dtMs + jitterMs * this.random());
+      const step = Math.min(dt, ms - elapsed);
+      elapsed += step;
+      this.t += step;
       const tau = elapsed / 1000;
       const { angle, rate } = motion(tau);
       this.g = rotate(g0, axis, -angle);
-      this.push(
-        add(acc(tau), this.noise(1)),
-        add(scale(axis, rate), this.noise(10)),
-      );
+      const a = add(add(acc(tau), this.hand()), this.noise(tremor));
+      const w = add(scale(axis, rate), this.noise(tremor * 10));
+      this.push(a, w);
+      if (duplicateEvery > 0 && ++this.count % duplicateEvery === 0)
+        this.push(a, w);
     }
     return this;
   }
 
   private push(a: Vec3, w: Vec3): void {
-    this.t += this.dtMs;
     const s: MotionSample = {
       t: this.t,
       acc: a,
@@ -159,29 +187,76 @@ export class SampleStream {
     this.samples.push(s);
   }
 
-  // Deterministic pseudo-random tremor.
+  // Smooth hand movement, |a| ≤ handAccel, a few Hz.
+  private hand(): Vec3 {
+    const k = this.opts.handAccel / Math.sqrt(3);
+    const s = this.t / 1000;
+    return scale(
+      {
+        x: Math.sin(2 * Math.PI * 1.3 * s),
+        y: Math.sin(2 * Math.PI * 1.7 * s + 1),
+        z: Math.sin(2 * Math.PI * 0.9 * s + 2),
+      },
+      k,
+    );
+  }
+
   private noise(k: number): Vec3 {
-    if (this.tremor === 0) return { x: 0, y: 0, z: 0 };
-    const r = () => {
-      this.seed = (this.seed * 16807) % 2147483647;
-      return (this.seed / 2147483647) * 2 - 1;
-    };
-    return scale({ x: r(), y: r(), z: r() }, this.tremor * k);
+    if (k === 0) return zero;
+    return scale({ x: this.random(), y: this.random(), z: this.random() }, k);
+  }
+
+  // Deterministic pseudo-random number in [-1, 1].
+  private random(): number {
+    this.opts.seed = (this.opts.seed * 16807) % 2147483647;
+    return (this.opts.seed / 2147483647) * 2 - 1;
   }
 }
 
-// Pointing like cursor use: phone roughly flat, pitch and yaw wobble at
-// moderate speed, a bit of wrist roll and hand acceleration.
-export function pointing(ms: number, opts: Options = {}): MotionSample[] {
-  const stream = new SampleStream('faceUp', { tremor: 0.2, ...opts });
-  const parts = Math.floor(ms / 500);
-  for (let i = 0; i < parts; i++) {
-    const axis = [Z, X, Z, Y][i % 4];
-    const amplitude = axis === Y ? 10 : 20;
+const handHeld: StreamOptions = { tremor: 0.2, handAccel: 6 };
+
+// Pointing like cursor use, phone roughly flat: yaw, pitch and a bit of
+// wrist roll at cursor speed, with hand acceleration.
+export function pointing(ms: number, opts: StreamOptions = {}) {
+  const stream = new SampleStream('faceUp', { ...handHeld, ...opts });
+  const moves: [Vec3, number][] = [
+    [Z, 25],
+    [X, 20],
+    [Z, 25],
+    [Y, 10],
+  ];
+  for (let i = 0; i < Math.floor(ms / 500); i++) {
+    const [axis, amplitude] = moves[i % moves.length];
     stream.wobble(axis, amplitude, 1, 500);
   }
   return stream.build();
 }
+
+// Pointing with the phone raised: 40° from upright, so pitch wobble must not
+// reach the stricter bottomDown threshold.
+export function pointingRaised(ms: number, opts: StreamOptions = {}) {
+  const tilt = 40 * deg;
+  const g = add(
+    scale(poseGravity('bottomDown'), Math.cos(tilt)),
+    scale(poseGravity('faceUp'), Math.sin(tilt)),
+  );
+  const vertical = scale(g, 1 / G);
+  const stream = new SampleStream(g, { ...handHeld, ...opts });
+  for (let i = 0; i < Math.floor(ms / 500); i++)
+    stream.wobble(i % 2 ? X : vertical, i % 2 ? 8 : 25, 1, 500);
+  return stream.build();
+}
+
+// Phone on its side, slowly turning around vertical (looking around):
+// past outDeg but below swing speed.
+export function pointingOnSide(ms: number, opts: StreamOptions = {}) {
+  return new SampleStream('onSideLeft', { ...handHeld, ...opts })
+    .rest(300)
+    .wobble(up('onSideLeft'), 40, 1000 / ms, ms)
+    .build();
+}
+
+export const pointingVariants = { pointing, pointingRaised, pointingOnSide };
 
 // Feeds samples through one recognizer with a real PoseTracker.
 export function feed(
@@ -197,3 +272,11 @@ export function feed(
   }
   return events;
 }
+
+// Sample timings recognizers must not depend on.
+export const timings: StreamOptions[] = [
+  { dtMs: 10 },
+  { dtMs: 5 },
+  { dtMs: 20 },
+  { jitterMs: 4, duplicateEvery: 7 },
+];

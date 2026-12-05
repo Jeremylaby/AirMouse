@@ -1,27 +1,63 @@
 import {
-  pointing,
+  pointingVariants,
   SampleStream,
   up,
   X,
+  Y,
 } from '@/features/gestures/__fixtures__/synthetic';
 import { createGestureEngine } from '@/features/gestures/engine';
-import { swingLeftSign } from '@/features/gestures/signs';
+import { rollRightSign, swingLeftSign } from '@/features/gestures/signs';
 import type { GestureType } from '@/features/gestures/types';
-import type { MotionSample } from '@/features/motion/types';
+import type { MotionSample, Pose } from '@/features/motion/types';
 
 function run(samples: MotionSample[]) {
   const engine = createGestureEngine();
   const events: GestureType[] = [];
   const busy: boolean[] = [];
+  const poses = new Set<Pose>();
   for (const s of samples) {
     for (const e of engine.update(s)) events.push(e.type);
     busy.push(engine.isBusy());
+    poses.add(engine.pose());
   }
-  return { engine, events, busy };
+  return { engine, events, busy, poses };
 }
 
-test('pointing: no gestures', () => {
-  expect(run(pointing(6000)).events).toEqual([]);
+test.each(Object.entries(pointingVariants))('%s: no gestures', (_, make) => {
+  const { events, poses } = run(make(8000));
+  expect(events).toEqual([]);
+  expect(poses.has('bottomDown')).toBe(false);
+});
+
+test('flip around the long axis: flipDown only, no roll', () => {
+  const s = new SampleStream('faceUp')
+    .rest(600)
+    .rotate(Y, 180, 500)
+    .rest(1500)
+    .build();
+  expect(run(s).events).toEqual(['flipDown']);
+});
+
+test('flip and back: flipDown, flipUp', () => {
+  const s = new SampleStream('faceUp')
+    .rest(600)
+    .rotate(Y, 180, 500)
+    .rest(1500)
+    .rotate(Y, -180, 500)
+    .rest(1500)
+    .build();
+  expect(run(s).events).toEqual(['flipDown', 'flipUp']);
+});
+
+test('plain roll to on-side still gives a roll', () => {
+  const s = new SampleStream('faceUp')
+    .rest(600)
+    .rotate(Y, 90 * rollRightSign, 300)
+    .rest(600)
+    .build();
+  const { engine, events } = run(s);
+  expect(events).toEqual(['rollRight']);
+  expect(engine.pose()).toBe('onSideRight');
 });
 
 test('swing on side: one event, pose and busy', () => {
