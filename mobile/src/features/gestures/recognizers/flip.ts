@@ -28,32 +28,21 @@ export class FlipRecognizer implements GestureRecognizer {
       this.handled = false;
       if (pose !== 'faceDown' && pose !== 'between') this.leftDown = true;
     }
-    if (this.handled) return null;
-    const held = s.t - this.since;
+    if (this.handled || (pose !== 'faceDown' && pose !== 'faceUp')) return null;
+    const { holdDownMs, holdUpMs } = this.config;
+    if (s.t - this.since < (pose === 'faceDown' ? holdDownMs : holdUpMs))
+      return null;
 
-    if (pose === 'faceDown' && held >= this.config.holdDownMs) {
-      this.handled = true;
-      const emit =
-        this.face === 'up' ||
-        (this.config.trigger === 'repeat' && this.leftDown);
-      this.face = 'down';
-      this.leftDown = false;
-      return emit ? { type: 'flipDown' } : null;
-    }
-    if (pose === 'faceUp' && held >= this.config.holdUpMs) {
-      this.handled = true;
-      const emit = this.face === 'down';
-      this.face = 'up';
-      return emit ? { type: 'flipUp' } : null;
-    }
-    return null;
+    const type = this.pendingEvent();
+    this.handled = true;
+    this.face = pose === 'faceDown' ? 'down' : 'up';
+    if (pose === 'faceDown') this.leftDown = false;
+    return type ? { type } : null;
   }
 
-  // A flip is pending while a face pose is held but not confirmed yet.
+  // Busy only while a held face pose will emit once its hold time passes.
   isBusy(): boolean {
-    return (
-      !this.handled && (this.pose === 'faceDown' || this.pose === 'faceUp')
-    );
+    return this.pendingEvent() !== null;
   }
 
   reset(): void {
@@ -61,5 +50,17 @@ export class FlipRecognizer implements GestureRecognizer {
     this.handled = false;
     this.face = null;
     this.leftDown = false;
+  }
+
+  // Event the current pose stint will emit after its hold time, if any.
+  private pendingEvent(): GestureEvent['type'] | null {
+    if (this.handled) return null;
+    if (this.pose === 'faceDown')
+      return this.face === 'up' ||
+        (this.config.trigger === 'repeat' && this.leftDown)
+        ? 'flipDown'
+        : null;
+    if (this.pose === 'faceUp' && this.face === 'down') return 'flipUp';
+    return null;
   }
 }
