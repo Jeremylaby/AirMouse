@@ -1,4 +1,5 @@
 import type { GestureConfig } from '@/features/gestures/config';
+import { RateIntegrator } from '@/features/gestures/integrator';
 import { swingLeftSign } from '@/features/gestures/signs';
 import { TriggerGate } from '@/features/gestures/trigger';
 import type {
@@ -19,7 +20,8 @@ type State = 'center' | 'outLeft' | 'outRight';
 // Swing: rotation around vertical (formula 4) integrated from a center
 // (formula 5). Only in onSideLeft / onSideRight; center = direction when
 // the phone entered the pose.
-// - center → |angle| > outDeg at speed > minSpeed: swing, state out.
+// - center → |angle| > outDeg after an outward motion faster than minSpeed:
+//   swing, state out.
 // - out → no events; back to center when |angle| < centerDeg. So the hand
 //   returning to center never emits the opposite swing.
 // - Calm (|ω| < recenterCalmSpeed) for recenterCalmMs in center, or
@@ -29,17 +31,22 @@ export class SwingRecognizer implements GestureRecognizer {
   private readonly gate: TriggerGate;
   private state: State = 'center';
   private angle = 0; // deg from center
-  private prev: { t: number; w: number } | null = null;
+  private peakOut = 0; // deg/s, fastest outward speed of this deflection
+  private readonly integrator: RateIntegrator;
   private calmSince: number | null = null;
 
-  constructor(private readonly config: GestureConfig['swing']) {
+  constructor(
+    private readonly config: GestureConfig['swing'],
+    sensor: GestureConfig['sensor'],
+  ) {
     this.gate = new TriggerGate(config.trigger, config.minIntervalMs);
+    this.integrator = new RateIntegrator(sensor.maxGapMs);
   }
 
   update(s: MotionSample, pose: Pose): GestureEvent | null {
     if (pose !== 'onSideLeft' && pose !== 'onSideRight') {
       this.recenter();
-      this.prev = null;
+      this.integrator.reset();
       return null;
     }
     const c = this.config;
@@ -47,11 +54,7 @@ export class SwingRecognizer implements GestureRecognizer {
     const gMag = length(g);
     const omega = rotationRate(s);
     const w = gMag > 0 ? dot(omega, g) / gMag : 0;
-    const prev = this.prev;
-    this.prev = { t: s.t, w };
-    if (prev === null) return null;
-
-    this.angle += ((w + prev.w) / 2) * ((s.t - prev.t) / 1000);
+    this.angle += this.integrator.step(s.t, w);
 
     if (length(omega) >= c.recenterCalmSpeed) this.calmSince = null;
     else if (this.calmSince === null) this.calmSince = s.t;
@@ -66,16 +69,17 @@ export class SwingRecognizer implements GestureRecognizer {
       this.recenter();
       return null;
     }
-    // Must still move outward, not drift out slowly and snap back.
-    if (
-      Math.abs(this.angle) <= c.outDeg ||
-      Math.abs(w) <= c.minSpeed ||
-      Math.sign(w) !== Math.sign(this.angle)
-    )
+    // Peak speed of the current outward motion; moving back resets it, so
+    // a slow drift out and a fast snap back is not a swing.
+    if (Math.sign(w) === Math.sign(this.angle))
+      this.peakOut = Math.max(this.peakOut, Math.abs(w));
+    else this.peakOut = 0;
+    if (Math.abs(this.angle) <= c.outDeg || this.peakOut <= c.minSpeed)
       return null;
 
     const left = Math.sign(this.angle) === swingLeftSign;
     this.state = left ? 'outLeft' : 'outRight';
+    this.peakOut = 0;
     if (!this.gate.fire(s.t)) return null;
     return { type: left ? 'swingLeft' : 'swingRight' };
   }
@@ -89,12 +93,13 @@ export class SwingRecognizer implements GestureRecognizer {
   reset(): void {
     this.gate.reset();
     this.recenter();
-    this.prev = null;
+    this.integrator.reset();
   }
 
   private recenter(): void {
     this.state = 'center';
     this.angle = 0;
+    this.peakOut = 0;
     this.calmSince = null;
     this.gate.rearm();
   }

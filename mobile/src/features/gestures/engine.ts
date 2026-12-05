@@ -28,8 +28,8 @@ export function createGestureEngine(
   const recognizers: GestureRecognizer[] = [
     new ShakeRecognizer(config.shake),
     new FlipRecognizer(config.flip),
-    new RollRecognizer(config.roll),
-    new SwingRecognizer(config.swing),
+    new RollRecognizer(config.roll, config.sensor),
+    new SwingRecognizer(config.swing, config.sensor),
   ];
 
   return {
