@@ -1,11 +1,23 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Alert,
+  BackHandler,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { exportRecording } from '@/features/gesture-test/exportRecording';
 import { LivePreview } from '@/features/gesture-test/components/LivePreview';
 import {
+  extraGestures,
   useGestureTest,
   type Run,
 } from '@/features/gesture-test/useGestureTest';
+import type { TestRecording } from '@/features/gestures/recording';
 import { gestureSequences } from '@/features/gestures/sequences/definitions';
 import type { GestureType } from '@/features/gestures/types';
 import { colors, fontSize, radius, spacing } from '@/shared/theme';
@@ -60,19 +72,30 @@ function RunView({
         <Text style={styles.text}>
           {ok} of {total} steps passed
         </Text>
-        {run.results.map((r, i) => (
-          <Text key={i} style={r.passed ? styles.ok : styles.error}>
-            {r.passed ? '✓' : '✗'} {i + 1}. {name(r.expected)}
-            {r.received.length > 0 ? ` (got: ${r.received.join(', ')})` : ''}
-          </Text>
-        ))}
+        {run.results.map((r, i) => {
+          const extra = extraGestures(r.expected, r.received);
+          const warn = r.passed && extra.length > 0;
+          return (
+            <Text
+              key={i}
+              style={!r.passed ? styles.error : warn ? styles.warn : styles.ok}
+            >
+              {r.passed ? '✓' : '✗'} {i + 1}. {name(r.expected)}
+              {warn
+                ? ` with extra: ${extra.join(', ')} (fails replay)`
+                : r.received.length > 0
+                  ? ` (got: ${r.received.join(', ')})`
+                  : ''}
+            </Text>
+          );
+        })}
         <Button label="Back to list" onPress={onExit} />
       </View>
     );
   }
 
   const expected = sequence.gestures[step];
-  const wrong = run.received.filter((g) => g !== expected);
+  const wrong = extraGestures(expected, run.received);
   const nextEnabled = expected === null || run.passed;
 
   return (
@@ -86,8 +109,9 @@ function RunView({
         {expected !== null && run.passed ? ' ✓' : ''}
       </Text>
       {wrong.length > 0 && (
-        <Text style={styles.error}>
-          {expected === null ? 'Unexpected' : 'Wrong'}: {wrong.join(', ')}
+        <Text style={run.passed ? styles.warn : styles.error}>
+          {expected === null ? 'Unexpected' : run.passed ? 'Extra' : 'Wrong'}:{' '}
+          {wrong.join(', ')}
         </Text>
       )}
       <Button
@@ -103,12 +127,34 @@ function RunView({
 // Overlay on top of the current view. Not a route.
 export function TestPanel({ onClose }: { onClose: () => void }) {
   const t = useGestureTest();
+  const [exported, setExported] = useState<TestRecording | null>(null);
+  const unsaved =
+    t.recording || (t.recorded !== null && t.recorded !== exported);
+
+  const requestClose = useCallback(() => {
+    if (!unsaved) {
+      onClose();
+      return;
+    }
+    Alert.alert('Discard recording?', 'It has not been exported.', [
+      { text: 'Keep', style: 'cancel' },
+      { text: 'Discard', style: 'destructive', onPress: onClose },
+    ]);
+  }, [unsaved, onClose]);
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      requestClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [requestClose]);
 
   return (
-    <View style={styles.panel}>
+    <SafeAreaView style={styles.panel} edges={['top']}>
       <View style={styles.header}>
         <Text style={styles.title}>Test mode</Text>
-        <Button label="Close" onPress={onClose} secondary />
+        <Button label="Close" onPress={requestClose} secondary />
       </View>
       <LivePreview preview={t.preview} />
       <ScrollView contentContainerStyle={styles.scroll}>
@@ -126,7 +172,10 @@ export function TestPanel({ onClose }: { onClose: () => void }) {
           {t.recorded && !t.recording && (
             <Button
               label={`Export ${t.recorded.sequence} (${t.recorded.samples.length} samples)`}
-              onPress={() => void exportRecording(t.recorded!)}
+              onPress={() => {
+                const rec = t.recorded!;
+                void exportRecording(rec).then(() => setExported(rec));
+              }}
               secondary
             />
           )}
@@ -151,14 +200,13 @@ export function TestPanel({ onClose }: { onClose: () => void }) {
           </View>
         )}
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   panel: {
     ...StyleSheet.absoluteFill,
-    paddingTop: spacing.xl,
     backgroundColor: colors.background,
   },
   header: {
@@ -180,6 +228,7 @@ const styles = StyleSheet.create({
   hint: { fontSize: fontSize.sm, color: colors.textMuted },
   gesture: { fontSize: fontSize.xl, fontWeight: '700', color: colors.text },
   ok: { fontSize: fontSize.md, color: colors.success },
+  warn: { fontSize: fontSize.md, color: colors.warning },
   error: { fontSize: fontSize.md, color: colors.danger },
   button: {
     alignItems: 'center',
