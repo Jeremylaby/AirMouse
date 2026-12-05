@@ -1,5 +1,13 @@
 export const colors = {
   background: '#FFFFFF',
+  surface: '#F2F2F7',
+  text: '#111111',
+  textMuted: '#6B6B70',
+  accent: '#0A84FF',
+  onAccent: '#FFFFFF',
+  success: '#1F9D55',
+  danger: '#D93025',
+  disabled: '#C7C7CC',
 } as const;
 
 export const spacing = {
