@@ -12,6 +12,7 @@
     "android": {
       "predictiveBackGestureEnabled": false,
       "package": "com.jeremylaby.airmouse"
-    }
+    },
+    "plugins": ["expo-sharing"]
   }
 }
