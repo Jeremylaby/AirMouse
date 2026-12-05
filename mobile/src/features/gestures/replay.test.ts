@@ -29,4 +29,11 @@ else
         .map((e) => e.type);
       expect(got).toEqual(step.expected === null ? [] : [step.expected]);
     });
+
+    test('no gestures outside the steps', () => {
+      const outside = events.filter(
+        (e) => !rec.steps.some((st) => e.t >= st.startT && e.t < st.endT),
+      );
+      expect(outside).toEqual([]);
+    });
   });
