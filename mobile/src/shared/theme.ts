@@ -9,6 +9,8 @@ export const colors = {
   warning: '#B26A00',
   danger: '#D93025',
   disabled: '#C7C7CC',
+  black: '#000000',
+  white: '#FFFFFF',
 } as const;
 
 export const spacing = {
