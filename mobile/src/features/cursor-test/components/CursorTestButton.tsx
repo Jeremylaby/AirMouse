@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { colors, fontSize, radius, spacing } from '@/shared/theme';
 
-// Floating button, bottom-right, directly above the gesture TestButton.
+// Floating button, bottom-right, positioned by App.
 export function CursorTestButton({ onPress }: { onPress: () => void }) {
   return (
     <Pressable style={styles.button} onPress={onPress}>
@@ -13,10 +13,6 @@ export function CursorTestButton({ onPress }: { onPress: () => void }) {
 
 const styles = StyleSheet.create({
   button: {
-    position: 'absolute',
-    right: spacing.md,
-    // TestButton sits at bottom xl and is about xl + sm tall; keep a gap.
-    bottom: spacing.xl + spacing.xl + spacing.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.full,
