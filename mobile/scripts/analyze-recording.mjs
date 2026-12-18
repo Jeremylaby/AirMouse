@@ -7,7 +7,7 @@ import { basename } from 'node:path';
 
 // Same mapping as rotationRate() in src/features/motion/types.ts.
 // Flip here (and there) if device verification shows another mapping.
-const ROTATION_AXES = { x: 'beta', y: 'gamma', z: 'alpha' };
+const ROTATION_AXES = { x: 'alpha', y: 'beta', z: 'gamma' };
 
 const DEFAULT_ROLL_WINDOW_MS = 500; // when the recording has no config
 const DEFAULT_ENTER_MAX_DEG = 45; // when the recording has no config
