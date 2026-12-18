@@ -11,6 +11,9 @@ import {
 // (phone rolled more than 60°), pitch fades out instead of being scaled up.
 const minHorizontal = 0.5;
 
+// Below this |g| (m/s²) the vertical is unknown (free fall, bad sample).
+const minGravity = 1;
+
 // Cursor rates in deg/s: yaw > 0 is right, pitch > 0 is up.
 //
 // Both axes are taken in the world frame (from gravity), not the phone
@@ -22,10 +25,15 @@ const minHorizontal = 0.5;
 //   projected on the horizontal plane). It is orthogonal to vertical, so a
 //   tilted or rolled grip does not leak yaw into pitch. With the phone on
 //   its side X is near vertical and pitch is undefined, so it fades to 0.
-export function cursorRates(s: MotionSample): { yaw: number; pitch: number } {
+//   Face down inverts pitch. That is fine: face down is the flipDown
+//   calibration pose, not a pointing grip.
+// Returns null for an unusable sample (|g| too small or non-finite values).
+export function cursorRates(
+  s: MotionSample,
+): { yaw: number; pitch: number } | null {
   const g = gravity(s);
   const gMag = length(g);
-  if (gMag === 0) return { yaw: 0, pitch: 0 };
+  if (!(gMag >= minGravity)) return null; // also catches NaN
   const up = { x: g.x / gMag, y: g.y / gMag, z: g.z / gMag };
   const omega = rotationRate(s);
 
@@ -34,5 +42,7 @@ export function cursorRates(s: MotionSample): { yaw: number; pitch: number } {
   const hLen = length(h);
   const pitch = hLen > 0 ? dot(omega, h) / Math.max(hLen, minHorizontal) : 0;
 
-  return { yaw: yawRightSign * dot(omega, up), pitch: pitchUpSign * pitch };
+  const yaw = yawRightSign * dot(omega, up);
+  if (!Number.isFinite(yaw) || !Number.isFinite(pitch)) return null;
+  return { yaw, pitch: pitchUpSign * pitch };
 }
