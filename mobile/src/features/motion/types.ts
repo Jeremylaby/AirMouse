@@ -27,11 +27,11 @@ export function gravity(s: MotionSample): Vec3 {
   };
 }
 
-// Rotation rate around the phone X, Y, Z axes, deg/s.
-// Plan assumes beta = X, gamma = Y, alpha = Z. Expo SDK 58 type docs say
-// alpha = X, beta = Y, gamma = Z. Verify on devices (step 0) and fix only here.
+// Rotation rate around the phone X, Y, Z axes, deg/s (right-hand rule).
+// Expo: alpha = X, beta = Y, gamma = Z. Verified on Android recordings
+// (roll around the long axis shows in beta, yaw on the side in alpha).
 export function rotationRate(s: MotionSample): Vec3 {
-  return { x: s.rotRate.beta, y: s.rotRate.gamma, z: s.rotRate.alpha };
+  return { x: s.rotRate.alpha, y: s.rotRate.beta, z: s.rotRate.gamma };
 }
 
 export function length(v: Vec3): number {

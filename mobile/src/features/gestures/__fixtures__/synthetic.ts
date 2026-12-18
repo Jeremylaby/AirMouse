@@ -46,20 +46,20 @@ function rotate(v: Vec3, k: Vec3, angle: number): Vec3 {
   );
 }
 
-// Gravity ("up" in phone axes) for a pose.
+// Gravity in phone axes for a pose (direction from signs.ts).
 export function poseGravity(pose: Exclude<Pose, 'between'>): Vec3 {
   const { axis, sign } = poseAxes[pose];
   return { x: 0, y: 0, z: 0, [axis]: sign * G };
 }
 
-// Unit vector pointing up, i.e. the vertical axis in phone coordinates.
+// Unit vector along gravity, i.e. the vertical axis in phone coordinates.
 export function up(pose: Exclude<Pose, 'between'>): Vec3 {
   return scale(poseGravity(pose), 1 / G);
 }
 
 // Inverse of rotationRate(): phone-axis rates → raw Expo fields.
 export function toRotRate(w: Vec3): MotionSample['rotRate'] {
-  return { alpha: w.z, beta: w.x, gamma: w.y };
+  return { alpha: w.x, beta: w.y, gamma: w.z };
 }
 
 export type StreamOptions = {
