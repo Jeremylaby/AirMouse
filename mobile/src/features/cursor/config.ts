@@ -14,7 +14,9 @@ export const cursorConfig: CursorConfig = {
   smoothing: 0.5,
   invertX: false,
   invertY: false,
-  freezeWhenBusy: true,
+  // Off until the gesture engine busy thresholds are tuned: today a fast
+  // pointing flick or a slow turn on the side already counts as busy.
+  freezeWhenBusy: false,
 };
 
 // Desktop screen simulated in test mode, px.
