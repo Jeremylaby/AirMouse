@@ -4,7 +4,7 @@
 export type Trigger = 'once' | 'repeat';
 
 export type GestureConfig = {
-  sensor: { updateIntervalMs: number };
+  sensor: { updateIntervalMs: number; maxGapMs: number };
   pose: {
     enterMaxDeg: number;
     exitMaxDeg: number;
@@ -25,6 +25,9 @@ export type GestureConfig = {
     minIntervalMs: number;
     minAngleDeg: number;
     maxDurationMs: number;
+    maxAngleDeg: number;
+    stopSpeed: number;
+    settleMs: number;
   };
   swing: {
     trigger: Trigger;
@@ -40,7 +43,10 @@ export type GestureConfig = {
 };
 
 export const gestureConfig: GestureConfig = {
-  sensor: { updateIntervalMs: 10 }, // 100 Hz
+  sensor: {
+    updateIntervalMs: 10, // 100 Hz
+    maxGapMs: 100, // longer gap between samples: skip rate integration
+  },
   pose: {
     enterMaxDeg: 45, // enter pose: deviation from axis ≤ 45° (~7 m/s²)
     exitMaxDeg: 60, // exit only at > 60° (~5 m/s²), hysteresis
@@ -55,12 +61,21 @@ export const gestureConfig: GestureConfig = {
     windowMs: 800,
     cooldownMs: 1000,
   },
-  flip: { trigger: 'once', holdDownMs: 400, holdUpMs: 300 },
+  flip: {
+    trigger: 'once',
+    // Counted after PoseTracker reports the pose, so the total hold is
+    // pose.holdMs + holdDownMs (600 ms). Same for holdUpMs.
+    holdDownMs: 400,
+    holdUpMs: 300,
+  },
   roll: {
     trigger: 'repeat',
     minIntervalMs: 0,
     minAngleDeg: 60,
     maxDurationMs: 500,
+    maxAngleDeg: 135, // more in one rotation is a flip, not a roll
+    stopSpeed: 20, // deg/s, below this the rotation has stopped
+    settleMs: 300, // after the rotation, wait this long for a pose
   },
   swing: {
     trigger: 'repeat',
