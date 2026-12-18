@@ -173,15 +173,14 @@ test.each([0, cursorConfig.smoothing])(
   },
 );
 
-test('flipDown centers and drops the pending motion', () => {
+test('flipUp centers and drops the pending motion', () => {
   const c = createCursorController(config({ sensitivity: 1, deadzone: 0 }));
   const stream = new SampleStream('faceUp').rest(100);
   const s = stream.rotate(stream.vertical(), RIGHT, 300).rest(300).build();
   const flipAt = 250;
   const out: CursorCommand[] = [];
   for (const m of s) {
-    const gestures: GestureEvent[] =
-      m.t === flipAt ? [{ type: 'flipDown' }] : [];
+    const gestures: GestureEvent[] = m.t === flipAt ? [{ type: 'flipUp' }] : [];
     const cmds = c.update(m, gestures, false);
     if (m.t === flipAt) expect(cmds).toEqual([{ type: 'center' }]);
     if (m.t > flipAt) out.push(...cmds);
@@ -189,6 +188,13 @@ test('flipDown centers and drops the pending motion', () => {
   // The flip is mid-rotation: only the second half (15°) counts.
   const dx = out.reduce((sum, m) => sum + (m.type === 'move' ? m.dx : 0), 0);
   expect(Math.abs(dx - 15)).toBeLessThanOrEqual(1);
+});
+
+test('flipDown does not center', () => {
+  const c = createCursorController(config({ sensitivity: 1, deadzone: 0 }));
+  const s = new SampleStream('faceUp').rest(100).build();
+  const cmds = s.flatMap((m) => c.update(m, [{ type: 'flipDown' }], false));
+  expect(cmds).not.toContainEqual({ type: 'center' });
 });
 
 test('backward timestamp restarts instead of integrating', () => {

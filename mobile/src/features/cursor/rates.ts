@@ -25,8 +25,8 @@ const minGravity = 1;
 //   projected on the horizontal plane). It is orthogonal to vertical, so a
 //   tilted or rolled grip does not leak yaw into pitch. With the phone on
 //   its side X is near vertical and pitch is undefined, so it fades to 0.
-//   Face down inverts pitch. That is fine: face down is the flipDown
-//   calibration pose, not a pointing grip.
+//   Face down inverts pitch. That is fine: face down is part of the flip
+//   calibration gesture, not a pointing grip.
 // Returns null for an unusable sample (|g| too small or non-finite values).
 export function cursorRates(
   s: MotionSample,
