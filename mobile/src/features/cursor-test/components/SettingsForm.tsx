@@ -7,10 +7,18 @@ import { colors, fontSize, radius, spacing } from '@/shared/theme';
 type NumberKey = 'sensitivity' | 'deadzone' | 'smoothing';
 type BoolKey = 'invertX' | 'invertY' | 'freezeWhenBusy';
 
-const numbers: { key: NumberKey; label: string }[] = [
-  { key: 'sensitivity', label: 'Sensitivity (px/deg)' },
-  { key: 'deadzone', label: 'Deadzone (deg/s)' },
-  { key: 'smoothing', label: 'Smoothing (0..1)' },
+const numbers: {
+  key: NumberKey;
+  label: string;
+  valid: (n: number) => boolean;
+}[] = [
+  { key: 'sensitivity', label: 'Sensitivity (> 0)', valid: (n) => n > 0 },
+  { key: 'deadzone', label: 'Deadzone (>= 0)', valid: (n) => n >= 0 },
+  {
+    key: 'smoothing',
+    label: 'Smoothing (0 to <1)',
+    valid: (n) => n >= 0 && n < 1,
+  },
 ];
 
 const bools: { key: BoolKey; label: string }[] = [
@@ -22,31 +30,31 @@ const bools: { key: BoolKey; label: string }[] = [
 function NumberField({
   label,
   value,
+  valid,
   onChange,
 }: {
   label: string;
   value: number;
+  valid: (n: number) => boolean;
   onChange: (n: number) => void;
 }) {
-  // Text is kept apart so "1." and "" can be typed; valid numbers apply live.
+  // Text is kept apart so "1." can be typed. Only valid numbers apply live;
+  // blur (and reset, via key) shows the applied value again.
   const [text, setText] = useState(String(value));
-  const [seen, setSeen] = useState(value);
-  if (value !== seen) {
-    // Changed from outside (reset) or by typing.
-    setSeen(value);
-    if (Number(text.replace(',', '.')) !== value) setText(String(value));
-  }
+  const n = Number(text.replace(',', '.'));
+  const ok = text.trim() !== '' && Number.isFinite(n) && valid(n);
   return (
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
-        style={styles.input}
+        style={[styles.input, !ok && styles.inputInvalid]}
         value={text}
         keyboardType="numbers-and-punctuation"
+        onBlur={() => setText(String(value))}
         onChangeText={(t) => {
           setText(t);
-          const n = Number(t.replace(',', '.'));
-          if (t.trim() !== '' && Number.isFinite(n)) onChange(n);
+          const v = Number(t.replace(',', '.'));
+          if (t.trim() !== '' && Number.isFinite(v) && valid(v)) onChange(v);
         }}
       />
     </View>
@@ -55,17 +63,20 @@ function NumberField({
 
 export function SettingsForm({
   config,
+  resetKey,
   onChange,
 }: {
   config: CursorConfig;
+  resetKey: number;
   onChange: (c: CursorConfig) => void;
 }) {
   return (
     <View style={styles.box}>
-      {numbers.map(({ key, label }) => (
+      {numbers.map(({ key, label, valid }) => (
         <NumberField
-          key={key}
+          key={`${key}-${resetKey}`}
           label={label}
+          valid={valid}
           value={config[key]}
           onChange={(n) => onChange({ ...config, [key]: n })}
         />
@@ -104,5 +115,8 @@ const styles = StyleSheet.create({
     color: colors.text,
     borderRadius: radius.sm,
     backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.background,
   },
+  inputInvalid: { borderColor: colors.danger },
 });

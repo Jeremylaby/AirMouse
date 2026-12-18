@@ -19,22 +19,46 @@ import type { MotionSample } from '@/features/motion/types';
 const PREVIEW_INTERVAL_MS = 100;
 const LOG_SIZE = 5;
 
-const formatCommand = (c: CursorCommand) =>
-  c.type === 'move'
-    ? `move dx=${c.dx.toFixed(1)} dy=${c.dy.toFixed(1)}`
-    : 'center';
+// Consecutive moves are merged into one line so 'center' stays visible.
+type LogEntry =
+  { type: 'center' } | { type: 'move'; dx: number; dy: number; n: number };
+
+const formatEntry = (e: LogEntry) =>
+  e.type === 'center'
+    ? 'center'
+    : `move dx=${e.dx.toFixed(1)} dy=${e.dy.toFixed(1)}` +
+      (e.n > 1 ? ` (x${e.n})` : '');
+
+function addToLog(log: LogEntry[], c: CursorCommand): LogEntry[] {
+  if (c.type === 'center') return [c, ...log].slice(0, LOG_SIZE);
+  if (c.dx === 0 && c.dy === 0) return log;
+  const [first, ...rest] = log;
+  if (first?.type === 'move') {
+    return [
+      {
+        type: 'move',
+        dx: first.dx + c.dx,
+        dy: first.dy + c.dy,
+        n: first.n + 1,
+      },
+      ...rest,
+    ];
+  }
+  const entry: LogEntry = { type: 'move', dx: c.dx, dy: c.dy, n: 1 };
+  return [entry, ...log].slice(0, LOG_SIZE);
+}
 
 const clamp = (v: number, max: number) => Math.min(max, Math.max(0, v));
 
 export function useCursorTest() {
-  const engine = useRef(createGestureEngine(gestureConfig));
-  const controller = useRef(createCursorController(cursorConfig));
+  const [engine] = useState(() => createGestureEngine(gestureConfig));
+  const [controller] = useState(() => createCursorController(cursorConfig));
   // Cursor in desktop px, start at center. Drawn through x/y in 0..1.
   // Samples arrive at ~100 Hz, so nothing here goes through React state.
   const pos = useRef({ x: simScreen.width / 2, y: simScreen.height / 2 });
   const [x] = useState(() => new Animated.Value(0.5));
   const [y] = useState(() => new Animated.Value(0.5));
-  const log = useRef<string[]>([]);
+  const log = useRef<LogEntry[]>([]);
   const latest = useRef<{
     sample: MotionSample | null;
     raw: DeviceMotionMeasurement | null;
@@ -65,14 +89,14 @@ export function useCursorTest() {
       }
       x.setValue(p.x / simScreen.width);
       y.setValue(p.y / simScreen.height);
-      log.current = [formatCommand(c), ...log.current].slice(0, LOG_SIZE);
+      log.current = addToLog(log.current, c);
     },
     [x, y],
   );
 
   useEffect(() => {
-    const eng = engine.current;
-    const ctrl = controller.current;
+    const eng = engine;
+    const ctrl = controller;
     const unsubscribe = subscribeMotion(
       gestureConfig.sensor.updateIntervalMs,
       (sample, raw) => {
@@ -98,22 +122,32 @@ export function useCursorTest() {
         dtMs: l.dtMs,
       });
       setBusy(eng.isBusy());
-      setCommands(log.current);
+      setCommands(log.current.map(formatEntry));
     }, PREVIEW_INTERVAL_MS);
     return () => {
       unsubscribe();
       clearInterval(timer);
     };
-  }, [apply]);
+  }, [apply, controller, engine]);
 
-  const setConfig = useCallback((c: CursorConfig) => {
-    setConfigState(c);
-    controller.current.setConfig(c);
-  }, []);
+  const setConfig = useCallback(
+    (c: CursorConfig) => {
+      setConfigState(c);
+      controller.setConfig(c);
+    },
+    [controller],
+  );
 
-  const resetConfig = useCallback(() => setConfig(cursorConfig), [setConfig]);
+  const [resetKey, setResetKey] = useState(0);
+  const resetConfig = useCallback(() => {
+    setConfig(cursorConfig);
+    setResetKey((k) => k + 1);
+  }, [setConfig]);
 
-  const center = useCallback(() => apply({ type: 'center' }), [apply]);
+  const center = useCallback(() => {
+    controller.reset();
+    apply({ type: 'center' });
+  }, [apply, controller]);
 
   return {
     x,
@@ -124,6 +158,7 @@ export function useCursorTest() {
     config,
     setConfig,
     resetConfig,
+    resetKey,
     center,
   };
 }
