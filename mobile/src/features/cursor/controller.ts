@@ -19,72 +19,87 @@ export type CursorController = {
 
 type Rates = { yaw: number; pitch: number };
 
+const still: Rates = { yaw: 0, pitch: 0 };
+
 // Smoothing is defined per nominal sample interval and scaled by the real
 // dt, so the lag does not depend on the sample rate. 1 would never move.
 const smoothingRefMs = gestureConfig.sensor.updateIntervalMs;
 const maxSmoothing = 0.99;
 
-// Per sample: rates (rates.ts) -> radial deadzone -> exponential smoothing
-// -> trapezoid integration over dt -> px with a sub-pixel remainder.
+// Config comes from UI fields: a non-finite number falls back to the
+// default, the rest is clamped to a usable range.
+function sanitize(c: CursorConfig): CursorConfig {
+  const num = (v: number, fallback: number, min: number, max = Infinity) =>
+    Number.isFinite(v) ? Math.min(Math.max(v, min), max) : fallback;
+  return {
+    ...c,
+    sensitivity: num(c.sensitivity, cursorConfig.sensitivity, 0),
+    deadzone: num(c.deadzone, cursorConfig.deadzone, 0),
+    smoothing: num(c.smoothing, cursorConfig.smoothing, 0, maxSmoothing),
+  };
+}
+
+// Per sample: rates (rates.ts) -> radial deadzone -> trapezoid integration
+// over dt -> px -> exponential smoothing -> sub-pixel remainder.
+// Smoothing eases out the px still owed (pending), so once the phone stops
+// the cursor ends exactly at angle × sensitivity.
 // Not RateIntegrator: smoothing needs dt too, so the same gap rule is
 // applied here once for both axes. A duplicate timestamp is ignored. A
-// restart (first sample, gap > maxGapMs, backward timestamp, freeze,
-// center) integrates nothing and starts the filter at the current rate,
-// so nothing from before it reaches the cursor.
+// restart (first sample, gap > maxGapMs, backward timestamp, unusable
+// sample, freeze, center) integrates nothing and drops pending px, so
+// nothing from before it reaches the cursor.
 export function createCursorController(
   config: CursorConfig = cursorConfig,
 ): CursorController {
-  let cfg = config;
+  let cfg = sanitize(config);
   let prevT: number | null = null;
-  let smooth: Rates = { yaw: 0, pitch: 0 };
-  let restX = 0; // px not emitted yet
+  let prevRates: Rates = still;
+  let pendX = 0; // px owed, released by smoothing
+  let pendY = 0;
+  let restX = 0; // sub-pixel part not emitted yet
   let restY = 0;
 
-  const restart = (t: number, rates: Rates) => {
+  const restart = (t: number | null, rates: Rates) => {
     prevT = t;
-    smooth = rates;
-    restX = 0;
-    restY = 0;
+    prevRates = rates;
+    pendX = pendY = restX = restY = 0;
   };
 
-  const deadzone = ({ yaw, pitch }: Rates): Rates =>
-    Math.hypot(yaw, pitch) < cfg.deadzone
-      ? { yaw: 0, pitch: 0 }
-      : { yaw, pitch };
+  const deadzone = (r: Rates | null): Rates | null =>
+    r && Math.hypot(r.yaw, r.pitch) < cfg.deadzone ? still : r;
 
   return {
     update(s, gestures, busy) {
       const rates = deadzone(cursorRates(s));
       if (gestures.some((g) => g.type === 'flipDown')) {
-        restart(s.t, rates);
+        restart(s.t, rates ?? still);
         return [{ type: 'center' }];
       }
-      const dt = prevT === null ? -1 : s.t - prevT;
+      const dt = prevT === null ? NaN : s.t - prevT;
       if (dt === 0) return []; // duplicate sample
-      if (
-        (busy && cfg.freezeWhenBusy) ||
-        dt < 0 ||
-        dt > gestureConfig.sensor.maxGapMs
-      ) {
-        restart(s.t, rates);
+      const usable = dt > 0 && dt <= gestureConfig.sensor.maxGapMs; // NaN: no
+      if (!usable || !rates || (busy && cfg.freezeWhenBusy)) {
+        restart(s.t, rates ?? still);
         return [];
       }
-      prevT = s.t;
-
-      const smoothing = Math.min(Math.max(cfg.smoothing, 0), maxSmoothing);
-      const a = smoothing ** (dt / smoothingRefMs);
-      const prev = smooth;
-      smooth = {
-        yaw: a * prev.yaw + (1 - a) * rates.yaw,
-        pitch: a * prev.pitch + (1 - a) * rates.pitch,
-      };
       const sec = dt / 1000;
-      const yawDeg = ((prev.yaw + smooth.yaw) / 2) * sec;
-      const pitchDeg = ((prev.pitch + smooth.pitch) / 2) * sec;
+      const yawDeg = ((prevRates.yaw + rates.yaw) / 2) * sec;
+      const pitchDeg = ((prevRates.pitch + rates.pitch) / 2) * sec;
+      prevT = s.t;
+      prevRates = rates;
 
       // Screen y grows downward, so pitch up is negative dy.
-      restX += yawDeg * cfg.sensitivity * (cfg.invertX ? -1 : 1);
-      restY -= pitchDeg * cfg.sensitivity * (cfg.invertY ? -1 : 1);
+      pendX += yawDeg * cfg.sensitivity * (cfg.invertX ? -1 : 1);
+      pendY -= pitchDeg * cfg.sensitivity * (cfg.invertY ? -1 : 1);
+      const release = 1 - cfg.smoothing ** (dt / smoothingRefMs);
+      restX += pendX * release;
+      restY += pendY * release;
+      pendX -= pendX * release;
+      pendY -= pendY * release;
+      if (!Number.isFinite(restX + restY + pendX + pendY)) {
+        restart(s.t, still); // overflow: never keep a non-finite remainder
+        return [];
+      }
       const dx = Math.round(restX) || 0; // || 0 turns -0 into 0
       const dy = Math.round(restY) || 0;
       restX -= dx;
@@ -92,13 +107,10 @@ export function createCursorController(
       return dx === 0 && dy === 0 ? [] : [{ type: 'move', dx, dy }];
     },
     setConfig(next) {
-      cfg = next;
+      cfg = sanitize(next);
     },
     reset() {
-      prevT = null;
-      smooth = { yaw: 0, pitch: 0 };
-      restX = 0;
-      restY = 0;
+      restart(null, still);
     },
   };
 }
