@@ -1,6 +1,6 @@
 ---
 name: code-style
-description: AirMouse mobile code style – feature-based folders and where test files go. Use when adding files, tests or fixtures in mobile/, or when asked about /code-style.
+description: AirMouse mobile code style – feature-based folders, where test files go, and when to comment. Use when writing code, tests or fixtures in mobile/, or when asked about /code-style.
 ---
 
 # AirMouse code style (mobile)
@@ -28,6 +28,11 @@ mobile/src/
 - Inside `__tests__/` mirror the feature's subfolders:
   `features/gestures/sequences/matcher.ts` → `features/gestures/__tests__/sequences/matcher.test.ts`.
 - Test data (recordings, JSON) goes in `__tests__/` too, e.g. `__tests__/recordings/`.
+
+## Comments
+
+- Don't add comments by default. Make the code explain itself through structure and function or variable names.
+- Comment only when something is unusual: a non-obvious reason, a workaround, a platform quirk, a unit or sign convention.
 
 ## Checks
 
