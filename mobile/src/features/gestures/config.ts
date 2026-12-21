@@ -1,10 +1,7 @@
-// All gesture thresholds and timings. Recognizers get this in the constructor.
-// Start values, to be tuned on devices.
-
 export type GestureTrigger = 'once' | 'repeat';
 
 export type GestureConfig = {
-  sensor: { updateIntervalMs: number };
+  sensor: { updateIntervalMs: number; maxGapMs: number };
   pose: {
     enterMaxDeg: number;
     exitMaxDeg: number;
@@ -25,6 +22,9 @@ export type GestureConfig = {
     minIntervalMs: number;
     minAngleDeg: number;
     maxDurationMs: number;
+    maxAngleDeg: number;
+    stopSpeed: number;
+    settleMs: number;
   };
   swing: {
     trigger: GestureTrigger;
@@ -39,11 +39,14 @@ export type GestureConfig = {
 };
 
 export const gestureConfig: GestureConfig = {
-  sensor: { updateIntervalMs: 10 }, // 100 Hz
+  sensor: {
+    updateIntervalMs: 10,
+    maxGapMs: 100,
+  },
   pose: {
-    enterMaxDeg: 45, // enter pose: deviation from axis ≤ 45° (~7 m/s²)
-    exitMaxDeg: 60, // exit only at > 60° (~5 m/s²), hysteresis
-    bottomDownEnterMaxDeg: 30, // stricter for bottomDown (~8.5 m/s²)
+    enterMaxDeg: 45,
+    exitMaxDeg: 60,
+    bottomDownEnterMaxDeg: 30,
     holdMs: 200,
   },
   busy: { accel: 8, rotationRate: 400, calmMs: 150 }, // m/s², deg/s
@@ -54,19 +57,27 @@ export const gestureConfig: GestureConfig = {
     windowMs: 800,
     cooldownMs: 1000,
   },
-  flip: { trigger: 'once', holdDownMs: 400, holdUpMs: 300 },
+  flip: {
+    trigger: 'once',
+    // added to pose.holdMs
+    holdDownMs: 400,
+    holdUpMs: 300,
+  },
   roll: {
     trigger: 'repeat',
     minIntervalMs: 0,
     minAngleDeg: 60,
     maxDurationMs: 500,
+    maxAngleDeg: 135, // more is a flip
+    stopSpeed: 20, // deg/s
+    settleMs: 300,
   },
   swing: {
     trigger: 'repeat',
     minIntervalMs: 0,
-    outDeg: 25, // deflection from center
+    outDeg: 25,
     minSpeed: 150, // deg/s
-    centerDeg: 10, // back to center
+    centerDeg: 10,
     recenterCalmSpeed: 20, // deg/s
     recenterCalmMs: 500,
     stuckRecenterMs: 1500,
