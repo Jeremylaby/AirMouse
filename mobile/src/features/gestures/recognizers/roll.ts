@@ -16,9 +16,6 @@ type Pending = {
   endT: number | null; // rotation stopped at
 };
 
-// The event waits until the rotation stops and the pose settles, and is
-// dropped as a flip when it goes past maxAngleDeg or ends on the opposite face.
-// 'once': the next roll the other way is the return; it is swallowed and rearms.
 export class RollRecognizer implements GestureRecognizer {
   private readonly gate: TriggerGate;
   private readonly integrator: RateIntegrator;
