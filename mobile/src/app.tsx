@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { TestButton } from '@/features/gesture-test/components/TestButton';
-import { TestPanel } from '@/features/gesture-test/components/TestPanel';
+import { TestButton } from '@/features/gesture-test/components/test-button';
+import { TestPanel } from '@/features/gesture-test/components/test-panel';
 
 export default function App() {
   const [testOpen, setTestOpen] = useState(false);
