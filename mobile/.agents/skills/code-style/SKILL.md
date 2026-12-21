@@ -21,6 +21,8 @@ mobile/src/
 - Everything for one feature lives in `features/<feature>/`.
 - No barrel files (`index.ts` that re-exports). Import from the source file via `@/`.
 - Don't export in advance. Export a function, type or constant only when another file imports it.
+- Don't add code that nothing in the branch uses, even if it is planned for later. Add it in the PR where it is first used.
+  Exception: the shared layer of `parallel-implement` (types, stubs) that the parallel parts use.
 
 ## Tests
 
