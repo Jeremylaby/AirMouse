@@ -3,6 +3,7 @@ const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 const eslintConfigPrettier = require('eslint-config-prettier/flat');
 const checkFile = require('eslint-plugin-check-file');
+const components = require('./eslint-rules/components');
 const reactNative = require('eslint-plugin-react-native');
 
 const noParentImports = {
@@ -72,6 +73,11 @@ module.exports = defineConfig([
         },
       ],
     },
+  },
+  {
+    files: ['src/**/*.tsx'],
+    plugins: { components },
+    rules: { 'components/single-component': 'error' },
   },
   {
     files: ['src/**/*.{ts,tsx}'],
