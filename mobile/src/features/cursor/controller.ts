@@ -6,7 +6,7 @@ import type { GestureEvent } from '@/features/gestures/types';
 import type { MotionSample } from '@/features/motion/types';
 
 // Turns the motion stream into cursor commands. Yaw -> dx, pitch -> dy.
-// flipUp is the calibration gesture and gives { type: 'center' }: it fires
+// Flip up is the calibration gesture and gives { type: 'center' }: it fires
 // once the phone is back face up, so the turn back does not move the cursor.
 export type CursorController = {
   update(
@@ -72,7 +72,7 @@ export function createCursorController(
   return {
     update(s, gestures, busy) {
       const rates = deadzone(cursorRates(s));
-      if (gestures.some((g) => g.type === 'flipUp')) {
+      if (gestures.some((g) => g.type === 'flip' && g.direction === 'up')) {
         restart(s.t, rates ?? still);
         return [{ type: 'center' }];
       }

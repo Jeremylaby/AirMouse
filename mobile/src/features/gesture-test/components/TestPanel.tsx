@@ -19,7 +19,8 @@ import {
 } from '@/features/gesture-test/useGestureTest';
 import type { TestRecording } from '@/features/gestures/recording';
 import { gestureSequences } from '@/features/gestures/sequences/definitions';
-import type { GestureType } from '@/features/gestures/types';
+import type { GestureEvent } from '@/features/gestures/types';
+import { gestureLabel } from '@/features/gestures/gestureEvent';
 import { colors, fontSize, radius, spacing } from '@/shared/theme';
 
 function Button({
@@ -50,7 +51,9 @@ function Button({
   );
 }
 
-const name = (g: GestureType | null) => g ?? 'nothing (pointing only)';
+const name = (g: GestureEvent | null) =>
+  g ? gestureLabel(g) : 'nothing (pointing only)';
+const labels = (gs: GestureEvent[]) => gs.map(gestureLabel).join(', ');
 
 function RunView({
   run,
@@ -82,9 +85,9 @@ function RunView({
             >
               {r.passed ? '✓' : '✗'} {i + 1}. {name(r.expected)}
               {warn
-                ? ` with extra: ${extra.join(', ')} (fails replay)`
+                ? ` with extra: ${labels(extra)} (fails replay)`
                 : r.received.length > 0
-                  ? ` (got: ${r.received.join(', ')})`
+                  ? ` (got: ${labels(r.received)})`
                   : ''}
             </Text>
           );
@@ -96,7 +99,6 @@ function RunView({
 
   const expected = sequence.gestures[step];
   const wrong = extraGestures(expected, run.received);
-  const nextEnabled = expected === null || run.passed;
 
   return (
     <View style={styles.section}>
@@ -104,21 +106,21 @@ function RunView({
       <Text style={styles.text}>
         Step {step + 1} of {total}
       </Text>
-      <Text style={styles.gesture}>
-        {name(expected)}
-        {expected !== null && run.passed ? ' ✓' : ''}
-      </Text>
+      <Text style={styles.gesture}>{name(expected)}</Text>
+      {expected !== null && (
+        <Text style={styles.text}>Moves on by itself when recognized</Text>
+      )}
       {wrong.length > 0 && (
         <Text style={run.passed ? styles.warn : styles.error}>
-          {expected === null ? 'Unexpected' : run.passed ? 'Extra' : 'Wrong'}:{' '}
-          {wrong.join(', ')}
+          {expected === null ? 'Unexpected' : 'Wrong'}: {labels(wrong)}
         </Text>
       )}
-      <Button
-        label={step + 1 === total ? 'Finish' : 'Next'}
-        onPress={onNext}
-        disabled={!nextEnabled}
-      />
+      {expected === null && (
+        <Button
+          label={step + 1 === total ? 'Finish' : 'Next'}
+          onPress={onNext}
+        />
+      )}
       <Button label="Cancel" onPress={onExit} secondary />
     </View>
   );
@@ -193,7 +195,9 @@ export function TestPanel({ onClose }: { onClose: () => void }) {
               >
                 <Text style={styles.text}>{s.name}</Text>
                 <Text style={styles.hint}>
-                  {s.gestures.map((g) => g ?? 'nothing').join(' → ')}
+                  {s.gestures
+                    .map((g) => (g ? gestureLabel(g) : 'nothing'))
+                    .join(' → ')}
                 </Text>
               </Pressable>
             ))}

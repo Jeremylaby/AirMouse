@@ -12,7 +12,7 @@ import { createCursorController } from '@/features/cursor/controller';
 import type { Preview } from '@/features/gesture-test/useGestureTest';
 import { gestureConfig } from '@/features/gestures/config';
 import { createGestureEngine } from '@/features/gestures/engine';
-import type { GestureType } from '@/features/gestures/types';
+import type { GestureEvent } from '@/features/gestures/types';
 import { subscribeMotion } from '@/features/motion/deviceMotion';
 import type { MotionSample } from '@/features/motion/types';
 
@@ -63,7 +63,7 @@ export function useCursorTest() {
     sample: MotionSample | null;
     raw: DeviceMotionMeasurement | null;
     dtMs: number;
-    lastGesture: GestureType | null;
+    lastGesture: GestureEvent | null;
   }>({ sample: null, raw: null, dtMs: 0, lastGesture: null });
 
   const [config, setConfigState] = useState<CursorConfig>(cursorConfig);
@@ -108,7 +108,7 @@ export function useCursorTest() {
         l.sample = sample;
         l.raw = raw;
         const events = eng.update(sample);
-        for (const e of events) l.lastGesture = e.type;
+        for (const e of events) l.lastGesture = e;
         for (const c of ctrl.update(sample, events, eng.isBusy())) apply(c);
       },
     );

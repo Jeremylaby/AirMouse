@@ -9,6 +9,16 @@ import { basename } from 'node:path';
 // Flip here (and there) if device verification shows another mapping.
 const ROTATION_AXES = { x: 'alpha', y: 'beta', z: 'gamma' };
 
+// Recordings before the gesture event change stored plain strings like 'rollLeft'.
+const gestureLabel = (g) =>
+  g == null
+    ? 'null'
+    : typeof g === 'string'
+      ? g
+      : g.type === 'shake'
+        ? g.type
+        : `${g.type} ${g.direction}`;
+
 const DEFAULT_ROLL_WINDOW_MS = 500; // when the recording has no config
 const DEFAULT_ENTER_MAX_DEG = 45; // when the recording has no config
 const CALM_POSE_SPEED = 20; // deg/s, "calm" for pose sign summary
@@ -165,11 +175,14 @@ function summarize(name, rec, s) {
   rec.steps.forEach((step) => {
     const idx = stepRange(rec, s, step);
     const pick = (a) => idx.map((k) => a[k]);
-    const got = (step.received ?? []).map((r) => r.type).join(',') || '-';
+    const got =
+      (step.received ?? [])
+        .map((r) => gestureLabel(r.gesture ?? r.type))
+        .join(',') || '-';
     log(
       [
         String(step.index).padEnd(5),
-        String(step.expected ?? 'null').padEnd(12),
+        gestureLabel(step.expected).padEnd(12),
         f(maxAbs(pick(s.accMag))).padStart(8),
         f(peak(pick(s.rollAngle))).padStart(13),
         f(peak(pick(s.swingAngle))).padStart(11),
@@ -257,7 +270,7 @@ function chart(title, unit, rec, s, series, lines) {
       `<rect x="${x}" y="${PAD.t}" width="${w}" height="${H - PAD.t - PAD.b}" class="band${i % 2}"/>`,
     );
     p.push(
-      `<text x="${x + 3}" y="${PAD.t + 9}" class="step">${esc(`${st.index}: ${st.expected ?? 'null'}`)}</text>`,
+      `<text x="${x + 3}" y="${PAD.t + 9}" class="step">${esc(`${st.index}: ${gestureLabel(st.expected)}`)}</text>`,
     );
   });
   p.push(

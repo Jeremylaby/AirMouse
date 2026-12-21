@@ -1,12 +1,7 @@
 import type { GestureConfig } from '@/features/gestures/config';
-import {
-  length,
-  rotationRate,
-  type MotionSample,
-} from '@/features/motion/types';
+import type { MotionSample } from '@/features/motion/types';
+import { magnitude, rotationRate } from '@/features/motion/physics';
 
-// Cursor contract: busy while the phone moves hard (|acc| > accel or
-// |ω| > rotationRate), until calmMs of calm.
 export class BusyTracker {
   private lastActiveT = -Infinity;
   private t = -Infinity;
@@ -16,8 +11,8 @@ export class BusyTracker {
   update(s: MotionSample): void {
     this.t = s.t;
     if (
-      length(s.acc) > this.config.accel ||
-      length(rotationRate(s)) > this.config.rotationRate
+      magnitude(s.acc) > this.config.accel ||
+      magnitude(rotationRate(s)) > this.config.rotationRate
     )
       this.lastActiveT = s.t;
   }

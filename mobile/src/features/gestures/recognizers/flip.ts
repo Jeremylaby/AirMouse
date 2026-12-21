@@ -5,13 +5,6 @@ import type {
 } from '@/features/gestures/types';
 import type { MotionSample, Pose } from '@/features/motion/types';
 
-// Flip from the pose stream. Hold times count from when PoseTracker
-// reports the pose (which itself needs pose.holdMs).
-// - flipDown: faceDown held holdDownMs. 'once': only after faceUp, so
-//   holding face down or tremor never re-emits. 'repeat': also after any
-//   other (non-'between') pose.
-// - flipUp: faceUp held holdUpMs after faceDown, once per return.
-// Starting face down (no faceUp before) emits nothing until flipUp.
 export class FlipRecognizer implements GestureRecognizer {
   private pose: Pose = 'between';
   private since = 0;
@@ -33,14 +26,13 @@ export class FlipRecognizer implements GestureRecognizer {
     if (s.t - this.since < (pose === 'faceDown' ? holdDownMs : holdUpMs))
       return null;
 
-    const type = this.pendingEvent();
+    const event = this.pendingEvent();
     this.handled = true;
     this.face = pose === 'faceDown' ? 'down' : 'up';
     if (pose === 'faceDown') this.leftDown = false;
-    return type ? { type } : null;
+    return event;
   }
 
-  // Busy only while a held face pose will emit once its hold time passes.
   isBusy(): boolean {
     return this.pendingEvent() !== null;
   }
@@ -53,14 +45,15 @@ export class FlipRecognizer implements GestureRecognizer {
   }
 
   // Event the current pose stint will emit after its hold time, if any.
-  private pendingEvent(): GestureEvent['type'] | null {
+  private pendingEvent(): GestureEvent | null {
     if (this.handled) return null;
     if (this.pose === 'faceDown')
       return this.face === 'up' ||
         (this.config.trigger === 'repeat' && this.leftDown)
-        ? 'flipDown'
+        ? { type: 'flip', direction: 'down' }
         : null;
-    if (this.pose === 'faceUp' && this.face === 'down') return 'flipUp';
+    if (this.pose === 'faceUp' && this.face === 'down')
+      return { type: 'flip', direction: 'up' };
     return null;
   }
 }
