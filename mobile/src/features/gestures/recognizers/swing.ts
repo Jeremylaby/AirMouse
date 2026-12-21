@@ -1,7 +1,7 @@
 import type { GestureConfig } from '@/features/gestures/config';
 import { RateToAngle } from '@/features/gestures/recognizers/rate-to-angle';
 import { swingLeftSign } from '@/features/gestures/signs';
-import { TriggerGate } from '@/features/gestures/recognizers/trigger-gate';
+import { GestureGate } from '@/features/gestures/recognizers/gesture-gate';
 import type {
   GestureEvent,
   GestureRecognizer,
@@ -19,7 +19,7 @@ type State = 'center' | 'outLeft' | 'outRight';
 
 // Events come only from center, so returning to center never emits the opposite swing.
 export class SwingRecognizer implements GestureRecognizer {
-  private readonly gate: TriggerGate;
+  private readonly gate: GestureGate;
   private state: State = 'center';
   private angle = 0;
   private peakOut = 0;
@@ -30,7 +30,7 @@ export class SwingRecognizer implements GestureRecognizer {
     private readonly config: GestureConfig['swing'],
     sensor: GestureConfig['sensor'],
   ) {
-    this.gate = new TriggerGate(config.trigger, config.minIntervalMs);
+    this.gate = new GestureGate(config.trigger, config.minIntervalMs);
     this.rateToAngle = new RateToAngle(sensor.maxGapMs);
   }
 

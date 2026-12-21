@@ -1,4 +1,4 @@
-export type Trigger = 'once' | 'repeat';
+export type GestureTrigger = 'once' | 'repeat';
 
 export type GestureConfig = {
   sensor: { updateIntervalMs: number; maxGapMs: number };
@@ -10,15 +10,15 @@ export type GestureConfig = {
   };
   busy: { accel: number; rotationRate: number; calmMs: number };
   shake: {
-    trigger: Trigger;
+    trigger: GestureTrigger;
     peakAccel: number;
     minPeaks: number;
     windowMs: number;
     cooldownMs: number;
   };
-  flip: { trigger: Trigger; holdDownMs: number; holdUpMs: number };
+  flip: { trigger: GestureTrigger; holdDownMs: number; holdUpMs: number };
   roll: {
-    trigger: Trigger;
+    trigger: GestureTrigger;
     minIntervalMs: number;
     minAngleDeg: number;
     maxDurationMs: number;
@@ -27,7 +27,7 @@ export type GestureConfig = {
     settleMs: number;
   };
   swing: {
-    trigger: Trigger;
+    trigger: GestureTrigger;
     minIntervalMs: number;
     outDeg: number;
     minSpeed: number;

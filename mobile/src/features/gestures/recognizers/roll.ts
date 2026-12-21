@@ -1,7 +1,7 @@
 import type { GestureConfig } from '@/features/gestures/config';
 import { RateToAngle } from '@/features/gestures/recognizers/rate-to-angle';
 import { rollRightSign } from '@/features/gestures/signs';
-import { TriggerGate } from '@/features/gestures/recognizers/trigger-gate';
+import { GestureGate } from '@/features/gestures/recognizers/gesture-gate';
 import type {
   GestureEvent,
   GestureRecognizer,
@@ -18,7 +18,7 @@ type Pending = {
 };
 
 export class RollRecognizer implements GestureRecognizer {
-  private readonly gate: TriggerGate;
+  private readonly gate: GestureGate;
   private readonly rateToAngle: RateToAngle;
   private steps: { t: number; d: number; pose: Pose }[] = [];
   private angle = 0;
@@ -30,7 +30,7 @@ export class RollRecognizer implements GestureRecognizer {
     private readonly config: GestureConfig['roll'],
     sensor: GestureConfig['sensor'],
   ) {
-    this.gate = new TriggerGate(config.trigger, config.minIntervalMs);
+    this.gate = new GestureGate(config.trigger, config.minIntervalMs);
     this.rateToAngle = new RateToAngle(sensor.maxGapMs);
   }
 
