@@ -1,5 +1,5 @@
 import type { GestureConfig } from '@/features/gestures/config';
-import { TriggerGate } from '@/features/gestures/recognizers/trigger-gate';
+import { GestureGate } from '@/features/gestures/recognizers/gesture-gate';
 import type {
   GestureEvent,
   GestureRecognizer,
@@ -8,14 +8,14 @@ import type { MotionSample, Vec3 } from '@/features/motion/types';
 import { dot, magnitude } from '@/features/motion/physics';
 
 export class ShakeRecognizer implements GestureRecognizer {
-  private readonly gate: TriggerGate;
+  private readonly gate: GestureGate;
   private peaks: number[] = [];
   private dir: Vec3 | null = null;
   private lastSign = 0;
   private lastAboveT = -Infinity;
 
   constructor(private readonly config: GestureConfig['shake']) {
-    this.gate = new TriggerGate(config.trigger, config.cooldownMs);
+    this.gate = new GestureGate(config.trigger, config.cooldownMs);
   }
 
   update(s: MotionSample): GestureEvent | null {

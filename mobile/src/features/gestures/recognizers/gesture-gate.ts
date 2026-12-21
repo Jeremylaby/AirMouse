@@ -1,11 +1,11 @@
-import type { Trigger } from '@/features/gestures/config';
+import type { GestureTrigger } from '@/features/gestures/config';
 
-export class TriggerGate {
+export class GestureGate {
   private armed = true;
   private lastT = -Infinity;
 
   constructor(
-    private readonly trigger: Trigger,
+    private readonly trigger: GestureTrigger,
     private readonly minIntervalMs = 0,
   ) {}
 

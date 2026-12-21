@@ -1,7 +1,7 @@
 import type { GestureConfig } from '@/features/gestures/config';
-import { RateIntegrator } from '@/features/gestures/recognizers/rate-integrator';
+import { RateToAngle } from '@/features/gestures/recognizers/rate-to-angle';
 import { swingLeftSign } from '@/features/gestures/signs';
-import { TriggerGate } from '@/features/gestures/recognizers/trigger-gate';
+import { GestureGate } from '@/features/gestures/recognizers/gesture-gate';
 import type {
   GestureEvent,
   GestureRecognizer,
@@ -19,33 +19,33 @@ type State = 'center' | 'outLeft' | 'outRight';
 
 // Events come only from center, so returning to center never emits the opposite swing.
 export class SwingRecognizer implements GestureRecognizer {
-  private readonly gate: TriggerGate;
+  private readonly gate: GestureGate;
   private state: State = 'center';
   private angle = 0;
   private peakOut = 0;
-  private readonly integrator: RateIntegrator;
+  private readonly rateToAngle: RateToAngle;
   private calmSince: number | null = null;
 
   constructor(
     private readonly config: GestureConfig['swing'],
     sensor: GestureConfig['sensor'],
   ) {
-    this.gate = new TriggerGate(config.trigger, config.minIntervalMs);
-    this.integrator = new RateIntegrator(sensor.maxGapMs);
+    this.gate = new GestureGate(config.trigger, config.minIntervalMs);
+    this.rateToAngle = new RateToAngle(sensor.maxGapMs);
   }
 
   update(s: MotionSample, pose: Pose): GestureEvent | null {
     if (pose !== 'onSideLeft' && pose !== 'onSideRight') {
       this.recenter();
-      this.integrator.reset();
+      this.rateToAngle.reset();
       return null;
     }
     const c = this.config;
     const g = gravity(s);
     const gMag = magnitude(g);
     const omega = rotationRate(s);
-    const w = gMag > 0 ? dot(omega, g) / gMag : 0;
-    this.angle += this.integrator.step(s.t, w);
+    const rate = gMag > 0 ? dot(omega, g) / gMag : 0;
+    this.angle += this.rateToAngle.step(s.t, rate);
 
     if (magnitude(omega) >= c.recenterCalmSpeed) this.calmSince = null;
     else if (this.calmSince === null) this.calmSince = s.t;
@@ -61,8 +61,8 @@ export class SwingRecognizer implements GestureRecognizer {
       return null;
     }
     // reset on the way back, so a slow drift out and a fast snap back is not a swing
-    if (Math.sign(w) === Math.sign(this.angle))
-      this.peakOut = Math.max(this.peakOut, Math.abs(w));
+    if (Math.sign(rate) === Math.sign(this.angle))
+      this.peakOut = Math.max(this.peakOut, Math.abs(rate));
     else this.peakOut = 0;
     if (Math.abs(this.angle) <= c.outDeg || this.peakOut <= c.minSpeed)
       return null;
@@ -83,7 +83,7 @@ export class SwingRecognizer implements GestureRecognizer {
   reset(): void {
     this.gate.reset();
     this.recenter();
-    this.integrator.reset();
+    this.rateToAngle.reset();
   }
 
   private recenter(): void {
