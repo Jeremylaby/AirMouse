@@ -8,8 +8,8 @@ import { createGestureEngine } from '@/features/gestures/engine';
 import type { StepRecord, TestRecording } from '@/features/gestures/recording';
 import type { GestureSequence } from '@/features/gestures/sequences/types';
 import type { GestureEvent, Pose } from '@/features/gestures/types';
-import { isSameGesture } from '@/features/gestures/gestureEvent';
-import { subscribeMotion } from '@/features/motion/deviceMotion';
+import { isSameGesture } from '@/features/gestures/gesture-event';
+import { subscribeMotion } from '@/features/motion/device-motion';
 import type { MotionSample } from '@/features/motion/types';
 
 const PREVIEW_INTERVAL_MS = 100;
@@ -22,7 +22,7 @@ export type Preview = {
   dtMs: number;
 };
 
-export type StepResult = {
+type StepResult = {
   expected: GestureEvent | null;
   received: GestureEvent[];
   passed: boolean;
@@ -49,13 +49,6 @@ function isPassed(expected: GestureEvent | null, received: GestureEvent[]) {
   return expected === null
     ? received.length === 0
     : received.some((g) => isSameGesture(g, expected));
-}
-
-export function extraGestures(
-  expected: GestureEvent | null,
-  received: GestureEvent[],
-) {
-  return received.filter((g) => !expected || !isSameGesture(g, expected));
 }
 
 export function useGestureTest() {
@@ -202,8 +195,8 @@ export function useGestureTest() {
 
   const start = useCallback(
     (sequence: GestureSequence) => {
-      // replay runs one continuous engine, so a recording must too
-      if (!recordingRef.current) engine.current.reset();
+      engine.current.reset();
+      if (recordingRef.current) samples.current = [];
       latest.current.lastGesture = null;
       steps.current = [];
       recordedSequence.current = sequence.name;

@@ -1,3 +1,5 @@
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
@@ -10,18 +12,84 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { exportRecording } from '@/features/gesture-test/exportRecording';
-import { LivePreview } from '@/features/gesture-test/components/LivePreview';
 import {
-  extraGestures,
   useGestureTest,
+  type Preview,
   type Run,
-} from '@/features/gesture-test/useGestureTest';
+} from '@/features/gesture-test/use-gesture-test';
 import type { TestRecording } from '@/features/gestures/recording';
 import { gestureSequences } from '@/features/gestures/sequences/definitions';
+import { gestureLabel, isSameGesture } from '@/features/gestures/gesture-event';
 import type { GestureEvent } from '@/features/gestures/types';
-import { gestureLabel } from '@/features/gestures/gestureEvent';
+import { gravity } from '@/features/motion/physics';
+import type { Vec3 } from '@/features/motion/types';
 import { colors, fontSize, radius, spacing } from '@/shared/theme';
+
+function extraGestures(
+  expected: GestureEvent | null,
+  received: GestureEvent[],
+) {
+  return received.filter((g) => !expected || !isSameGesture(g, expected));
+}
+
+async function exportRecording(rec: TestRecording): Promise<boolean> {
+  try {
+    if (!(await Sharing.isAvailableAsync())) {
+      Alert.alert('Export failed', 'Sharing is not available on this device.');
+      return false;
+    }
+    const slug = rec.sequence.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const file = new File(
+      Paths.cache,
+      `${rec.platform}-${slug}-${Date.now()}.json`,
+    );
+    file.create({ overwrite: true });
+    await file.write(JSON.stringify(rec));
+    await Sharing.shareAsync(file.uri, {
+      mimeType: 'application/json',
+      UTI: 'public.json',
+    });
+    return true;
+  } catch (e) {
+    Alert.alert('Export failed', e instanceof Error ? e.message : String(e));
+    return false;
+  }
+}
+
+const fmt = (n: number) => n.toFixed(2);
+const vec = (v: Vec3) => `${fmt(v.x)}  ${fmt(v.y)}  ${fmt(v.z)}`;
+
+function LivePreview({ preview }: { preview: Preview }) {
+  const { sample, raw } = preview;
+  return (
+    <View style={styles.previewBox}>
+      <Text style={styles.previewMain}>
+        Pose: {preview.pose} | Last:{' '}
+        {preview.lastGesture ? gestureLabel(preview.lastGesture) : '-'}
+      </Text>
+      {sample && raw ? (
+        <>
+          <Text style={styles.previewMono}>acc (x y z): {vec(sample.acc)}</Text>
+          <Text style={styles.previewMono}>
+            accG (x y z): {vec(sample.accG)}
+          </Text>
+          <Text style={styles.previewMono}>
+            accG-acc (x y z): {vec(gravity(sample))}
+          </Text>
+          <Text style={styles.previewMono}>
+            rotationRate (a b g):{' '}
+            {`${fmt(sample.rotRate.alpha)}  ${fmt(sample.rotRate.beta)}  ${fmt(sample.rotRate.gamma)}`}
+          </Text>
+          <Text style={styles.previewMono}>
+            interval: {fmt(raw.interval)} | measured dt: {fmt(preview.dtMs)} ms
+          </Text>
+        </>
+      ) : (
+        <Text style={styles.previewMono}>No motion data</Text>
+      )}
+    </View>
+  );
+}
 
 function Button({
   label,
@@ -175,7 +243,7 @@ export function TestPanel({ onClose }: { onClose: () => void }) {
               label={`Export ${t.recorded.sequence} (${t.recorded.samples.length} samples)`}
               onPress={() => {
                 const rec = t.recorded!;
-                void exportRecording(rec).then(() => setExported(rec));
+                void exportRecording(rec).then((ok) => ok && setExported(rec));
               }}
               secondary
             />
@@ -247,4 +315,15 @@ const styles = StyleSheet.create({
     color: colors.onAccent,
   },
   secondaryLabel: { color: colors.accent },
+  previewBox: {
+    gap: spacing.xs,
+    padding: spacing.sm,
+    backgroundColor: colors.surface,
+  },
+  previewMain: { fontSize: fontSize.md, fontWeight: '600', color: colors.text },
+  previewMono: {
+    fontSize: fontSize.sm,
+    fontVariant: ['tabular-nums'],
+    color: colors.textMuted,
+  },
 });
