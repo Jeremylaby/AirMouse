@@ -1,6 +1,6 @@
 import { gestureConfig, type GestureConfig } from '@/features/gestures/config';
-import type { GestureEvent } from '@/features/gestures/types';
-import type { MotionSample, Pose } from '@/features/motion/types';
+import type { GestureEvent, Pose } from '@/features/gestures/types';
+import type { MotionSample } from '@/features/motion/types';
 
 // Runs PoseTracker and all recognizers on one sample stream.
 // Also the cursor contract: pose() and isBusy().
