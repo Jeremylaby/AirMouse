@@ -1,12 +1,13 @@
 import type { GestureConfig } from '@/features/gestures/config';
-import { RateIntegrator } from '@/features/gestures/integrator';
+import { RateIntegrator } from '@/features/gestures/recognizers/rateIntegrator';
 import { swingLeftSign } from '@/features/gestures/signs';
-import { TriggerGate } from '@/features/gestures/trigger';
+import { TriggerGate } from '@/features/gestures/recognizers/triggerGate';
 import type {
   GestureEvent,
   GestureRecognizer,
+  Pose,
 } from '@/features/gestures/types';
-import type { MotionSample, Pose } from '@/features/motion/types';
+import type { MotionSample } from '@/features/motion/types';
 import {
   dot,
   gravity,
