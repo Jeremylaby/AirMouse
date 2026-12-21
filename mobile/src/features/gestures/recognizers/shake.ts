@@ -4,18 +4,12 @@ import type {
   GestureEvent,
   GestureRecognizer,
 } from '@/features/gestures/types';
-import {
-  dot,
-  length,
-  type MotionSample,
-  type Vec3,
-} from '@/features/motion/types';
+import type { MotionSample, Vec3 } from '@/features/motion/types';
+import { dot, magnitude } from '@/features/motion/physics';
 
-// Shake (formula 6): count peaks of linear acceleration above peakAccel
-// whose direction (projected on the first peak) flips. minPeaks within
-// windowMs → shake. Any direction, any pose.
-// After a shake nothing is counted for cooldownMs. 'once': rearm only after
-// cooldownMs without any sample above peakAccel.
+// Peaks count when their direction, projected on the first peak, flips,
+// so diagonal shakes work too. 'once': rearm only after cooldownMs without
+// any sample above peakAccel.
 export class ShakeRecognizer implements GestureRecognizer {
   private readonly gate: TriggerGate;
   private peaks: number[] = []; // t of counted peaks
@@ -29,7 +23,7 @@ export class ShakeRecognizer implements GestureRecognizer {
 
   update(s: MotionSample): GestureEvent | null {
     const { peakAccel, windowMs, minPeaks, cooldownMs } = this.config;
-    const mag = length(s.acc);
+    const mag = magnitude(s.acc);
     const above = mag > peakAccel;
 
     if (!this.gate.isArmed() && s.t - this.lastAboveT >= cooldownMs)

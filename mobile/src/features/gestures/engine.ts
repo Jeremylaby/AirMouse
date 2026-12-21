@@ -11,8 +11,6 @@ import type {
 } from '@/features/gestures/types';
 import type { MotionSample, Pose } from '@/features/motion/types';
 
-// Runs PoseTracker and all recognizers on one sample stream.
-// Also the cursor contract: pose() and isBusy().
 export type GestureEngine = {
   update(s: MotionSample): GestureEvent[];
   pose(): Pose;

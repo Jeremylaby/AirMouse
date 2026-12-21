@@ -6,27 +6,19 @@ import type {
   GestureEvent,
   GestureRecognizer,
 } from '@/features/gestures/types';
+import type { MotionSample, Pose } from '@/features/motion/types';
 import {
   dot,
   gravity,
-  length,
+  magnitude,
   rotationRate,
-  type MotionSample,
-  type Pose,
-} from '@/features/motion/types';
+} from '@/features/motion/physics';
 
 type State = 'center' | 'outLeft' | 'outRight';
 
-// Swing: rotation around vertical (formula 4) integrated from a center
-// (formula 5). Only in onSideLeft / onSideRight; center = direction when
-// the phone entered the pose.
-// - center → |angle| > outDeg after an outward motion faster than minSpeed:
-//   swing, state out.
-// - out → no events; back to center when |angle| < centerDeg. So the hand
-//   returning to center never emits the opposite swing.
-// - Calm (|ω| < recenterCalmSpeed) for recenterCalmMs in center, or
-//   stuckRecenterMs in out: current direction becomes the new center.
-// 'once': after a swing, rearm only after a calm recenter.
+// Events come only from center, so the hand returning to center never emits
+// the opposite swing. Calm recenters against gyro drift (stuckRecenterMs when out).
+// 'once': rearm only after a calm recenter.
 export class SwingRecognizer implements GestureRecognizer {
   private readonly gate: TriggerGate;
   private state: State = 'center';
@@ -51,12 +43,12 @@ export class SwingRecognizer implements GestureRecognizer {
     }
     const c = this.config;
     const g = gravity(s);
-    const gMag = length(g);
+    const gMag = magnitude(g);
     const omega = rotationRate(s);
     const w = gMag > 0 ? dot(omega, g) / gMag : 0;
     this.angle += this.integrator.step(s.t, w);
 
-    if (length(omega) >= c.recenterCalmSpeed) this.calmSince = null;
+    if (magnitude(omega) >= c.recenterCalmSpeed) this.calmSince = null;
     else if (this.calmSince === null) this.calmSince = s.t;
     const calmMs = this.calmSince === null ? 0 : s.t - this.calmSince;
 
@@ -81,7 +73,7 @@ export class SwingRecognizer implements GestureRecognizer {
     this.state = left ? 'outLeft' : 'outRight';
     this.peakOut = 0;
     if (!this.gate.fire(s.t)) return null;
-    return { type: left ? 'swingLeft' : 'swingRight' };
+    return { type: 'swing', direction: left ? 'left' : 'right' };
   }
 
   isBusy(): boolean {

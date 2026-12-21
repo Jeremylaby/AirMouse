@@ -1,9 +1,7 @@
 import type { Trigger } from '@/features/gestures/config';
 
-// Trigger mode shared by recognizers.
-// - 'repeat': fire on every repetition, at least minIntervalMs apart.
-// - 'once': fire, then stay disarmed until the recognizer calls rearm()
-//   (its own "back to start" condition).
+// 'once' stays disarmed until the recognizer calls rearm() on its own
+// "back to start" condition.
 export class TriggerGate {
   private armed = true;
   private lastT = -Infinity;
@@ -17,7 +15,6 @@ export class TriggerGate {
     return this.armed && t - this.lastT >= this.minIntervalMs;
   }
 
-  // Returns true when the event may be emitted.
   fire(t: number): boolean {
     if (!this.ready(t)) return false;
     this.lastT = t;

@@ -1,21 +1,13 @@
 import type { GestureConfig } from '@/features/gestures/config';
 import { poseAxes } from '@/features/gestures/signs';
-import {
-  gravity,
-  length,
-  type MotionSample,
-  type Pose,
-  type Vec3,
-} from '@/features/motion/types';
+import type { MotionSample, Pose, Vec3 } from '@/features/motion/types';
+import { gravity, magnitude } from '@/features/motion/physics';
 
 type Face = Exclude<Pose, 'between'>;
 
 const faces = Object.keys(poseAxes) as Face[];
 const cosDeg = (deg: number) => Math.cos((deg * Math.PI) / 180);
 
-// Pose from gravity (formulas 1-3). Enter a pose when its axis is within
-// enterMaxDeg (bottomDown: bottomDownEnterMaxDeg) for holdMs, leave it
-// (to 'between') only when it tilts past exitMaxDeg.
 export class PoseTracker {
   private current: Pose = 'between';
   private candidate: Face | null = null;
@@ -25,7 +17,7 @@ export class PoseTracker {
 
   update(s: MotionSample): Pose {
     const g = gravity(s);
-    const mag = length(g);
+    const mag = magnitude(g);
     if (mag === 0) return this.current;
 
     if (this.current !== 'between') {
@@ -56,7 +48,6 @@ export class PoseTracker {
     this.candidate = null;
   }
 
-  // Face whose axis is within its enter tolerance, or null.
   private dominant(g: Vec3, mag: number): Face | null {
     let best: Face | null = null;
     for (const f of faces)

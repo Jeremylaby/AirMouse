@@ -10,16 +10,15 @@ import type { Pose, Vec3 } from '@/features/motion/types';
 
 export type Axis = keyof Vec3;
 
-// Pose = which phone axis gravity runs along and with which sign.
 export const poseAxes: Record<
   Exclude<Pose, 'between'>,
   { axis: Axis; sign: 1 | -1 }
 > = {
-  faceUp: { axis: 'z', sign: -1 }, // screen up
+  faceUp: { axis: 'z', sign: -1 },
   faceDown: { axis: 'z', sign: 1 },
-  onSideLeft: { axis: 'x', sign: -1 }, // left edge down, right edge up
+  onSideLeft: { axis: 'x', sign: -1 },
   onSideRight: { axis: 'x', sign: 1 },
-  bottomDown: { axis: 'y', sign: -1 }, // upright, top edge up
+  bottomDown: { axis: 'y', sign: -1 },
   topDown: { axis: 'y', sign: 1 },
 };
 

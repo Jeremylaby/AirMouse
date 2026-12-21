@@ -1,21 +1,21 @@
 import type { GestureConfig } from '@/features/gestures/config';
-import type { GestureType } from '@/features/gestures/types';
+import type { GestureEvent } from '@/features/gestures/types';
 import type { MotionSample } from '@/features/motion/types';
 
 export type StepRecord = {
   index: number;
-  expected: GestureType | null; // null = "nothing should be detected"
-  received: { type: GestureType; t: number }[]; // all gestures detected in this step, also wrong ones
+  expected: GestureEvent | null; // null = "nothing should be detected"
+  received: { gesture: GestureEvent; t: number }[]; // all gestures detected in this step, also wrong ones
   passedAt: number | null; // t of the first correct gesture, null = not passed
-  startT: number; // step start
-  endT: number; // Next / Finish tap
+  startT: number;
+  endT: number; // passing gesture, or Next / Finish tap for a null step
 };
 
 export type TestRecording = {
-  sequence: string; // sequence name
+  sequence: string;
   platform: 'ios' | 'android';
   recordedAt: string; // ISO
-  config: GestureConfig; // thresholds used in this recording
+  config: GestureConfig;
   steps: StepRecord[];
   samples: MotionSample[]; // whole run; step = t between startT and endT
 };
