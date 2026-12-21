@@ -2,7 +2,13 @@
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 const eslintConfigPrettier = require('eslint-config-prettier/flat');
+const checkFile = require('eslint-plugin-check-file');
 const reactNative = require('eslint-plugin-react-native');
+
+const noParentImports = {
+  group: ['../*'],
+  message: 'Use the @/ alias instead of relative parent imports.',
+};
 
 module.exports = defineConfig([
   expoConfig,
@@ -30,9 +36,24 @@ module.exports = defineConfig([
         'error',
         {
           patterns: [
+            noParentImports,
             {
-              group: ['../*'],
-              message: 'Use the @/ alias instead of relative parent imports.',
+              group: ['**/__tests__/**'],
+              message: 'App code must not import from __tests__/.',
+            },
+          ],
+        },
+      ],
+
+      'import/no-cycle': 'error',
+      'import/no-restricted-paths': [
+        'error',
+        {
+          zones: [
+            {
+              target: './src/shared',
+              from: './src/features',
+              message: 'shared/ must not import from features/.',
             },
           ],
         },
@@ -50,6 +71,43 @@ module.exports = defineConfig([
           message: 'No barrel files. Import directly from the source file.',
         },
       ],
+    },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    plugins: { 'check-file': checkFile },
+    rules: {
+      'check-file/filename-naming-convention': [
+        'error',
+        { '**/*.{ts,tsx}': 'KEBAB_CASE' },
+        { ignoreMiddleExtensions: true },
+      ],
+      'check-file/folder-naming-convention': [
+        'error',
+        { 'src/**/': 'KEBAB_CASE' },
+        { ignoreWords: ['__tests__'] },
+      ],
+    },
+  },
+  // Tests only in <feature>/__tests__/
+  {
+    files: ['**/*.{test,spec}.{ts,tsx}'],
+    ignores: ['**/__tests__/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Program',
+          message: 'Put test files in <feature>/__tests__/.',
+        },
+      ],
+    },
+  },
+  // Tests may import their own helpers from __tests__/
+  {
+    files: ['**/__tests__/**'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [noParentImports] }],
     },
   },
   {
