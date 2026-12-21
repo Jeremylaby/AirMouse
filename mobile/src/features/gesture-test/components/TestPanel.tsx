@@ -19,7 +19,8 @@ import {
 } from '@/features/gesture-test/useGestureTest';
 import type { TestRecording } from '@/features/gestures/recording';
 import { gestureSequences } from '@/features/gestures/sequences/definitions';
-import { gestureLabel, type GestureEvent } from '@/features/gestures/types';
+import type { GestureEvent } from '@/features/gestures/types';
+import { gestureLabel } from '@/features/gestures/gestureEvent';
 import { colors, fontSize, radius, spacing } from '@/shared/theme';
 
 function Button({

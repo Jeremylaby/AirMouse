@@ -7,7 +7,8 @@ import { gestureConfig } from '@/features/gestures/config';
 import { createGestureEngine } from '@/features/gestures/engine';
 import type { StepRecord, TestRecording } from '@/features/gestures/recording';
 import type { GestureSequence } from '@/features/gestures/sequences/types';
-import { isSameGesture, type GestureEvent } from '@/features/gestures/types';
+import type { GestureEvent } from '@/features/gestures/types';
+import { isSameGesture } from '@/features/gestures/gestureEvent';
 import { subscribeMotion } from '@/features/motion/deviceMotion';
 import type { MotionSample, Pose } from '@/features/motion/types';
 

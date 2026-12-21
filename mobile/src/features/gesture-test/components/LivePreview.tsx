@@ -1,8 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { Preview } from '@/features/gesture-test/useGestureTest';
-import { gestureLabel } from '@/features/gestures/types';
-import { gravity, type Vec3 } from '@/features/motion/types';
+import { gestureLabel } from '@/features/gestures/gestureEvent';
+import type { Vec3 } from '@/features/motion/types';
+import { gravity } from '@/features/motion/physics';
 import { colors, fontSize, spacing } from '@/shared/theme';
 
 const fmt = (n: number) => n.toFixed(2);
