@@ -1,15 +1,23 @@
+import type { DeviceMotionMeasurement } from 'expo-sensors';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { Preview } from '@/features/gesture-test/useGestureTest';
-import { gestureLabel } from '@/features/gestures/gestureEvent';
-import type { Vec3 } from '@/features/motion/types';
+import { gestureLabel } from '@/features/gestures/gesture-event';
+import type { GestureEvent, Pose } from '@/features/gestures/types';
 import { gravity } from '@/features/motion/physics';
+import type { MotionSample, Vec3 } from '@/features/motion/types';
 import { colors, fontSize, spacing } from '@/shared/theme';
+
+export type Preview = {
+  pose: Pose;
+  lastGesture: GestureEvent | null;
+  sample: MotionSample | null;
+  raw: DeviceMotionMeasurement | null;
+  dtMs: number;
+};
 
 const fmt = (n: number) => n.toFixed(2);
 const vec = (v: Vec3) => `${fmt(v.x)}  ${fmt(v.y)}  ${fmt(v.z)}`;
 
-// Pose, last gesture and raw DeviceMotion fields (plan step 0.1).
 export function LivePreview({ preview }: { preview: Preview }) {
   const { sample, raw } = preview;
   return (

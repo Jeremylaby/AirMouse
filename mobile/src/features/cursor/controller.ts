@@ -1,8 +1,14 @@
 import type { CursorCommand } from '@/features/cursor/commands';
 import { cursorConfig, type CursorConfig } from '@/features/cursor/config';
-import { cursorRates } from '@/features/cursor/rates';
 import { gestureConfig } from '@/features/gestures/config';
+import { swingLeftSign } from '@/features/gestures/signs';
 import type { GestureEvent } from '@/features/gestures/types';
+import {
+  dot,
+  gravity,
+  magnitude,
+  rotationRate,
+} from '@/features/motion/physics';
 import type { MotionSample } from '@/features/motion/types';
 
 export type CursorController = {
@@ -14,6 +20,38 @@ export type CursorController = {
   setConfig(config: CursorConfig): void;
   reset(): void;
 };
+
+// same rotation as swing
+const yawRightSign: 1 | -1 = swingLeftSign === 1 ? -1 : 1;
+const pitchUpSign: 1 | -1 = 1;
+
+// pitch fades out when the phone is rolled more than ~60°
+const minHorizontal = 0.5;
+
+// m/s², below this the vertical is unknown
+const minGravity = 1;
+
+// Axes come from gravity, not the phone frame, so they do not depend on the grip.
+function cursorRates(s: MotionSample): { yaw: number; pitch: number } | null {
+  const g = gravity(s);
+  const gMag = magnitude(g);
+  if (!(gMag >= minGravity)) return null; // also catches NaN
+  const down = { x: g.x / gMag, y: g.y / gMag, z: g.z / gMag };
+  const omega = rotationRate(s);
+
+  // h = X - (X·down)·down with X = (1, 0, 0).
+  const h = {
+    x: 1 - down.x * down.x,
+    y: -down.x * down.y,
+    z: -down.x * down.z,
+  };
+  const hLen = magnitude(h);
+  const pitch = hLen > 0 ? dot(omega, h) / Math.max(hLen, minHorizontal) : 0;
+
+  const yaw = yawRightSign * dot(omega, down);
+  if (!Number.isFinite(yaw) || !Number.isFinite(pitch)) return null;
+  return { yaw, pitch: pitchUpSign * pitch };
+}
 
 type Rates = { yaw: number; pitch: number };
 
@@ -45,9 +83,12 @@ export function createCursorController(
   let restX = 0;
   let restY = 0;
 
-  const restart = (t: number | null, rates: Rates) => {
+  const resume = (t: number | null, rates: Rates) => {
     prevT = t;
     prevRates = rates;
+  };
+  const restart = (t: number | null, rates: Rates) => {
+    resume(t, rates);
     pendX = pendY = restX = restY = 0;
   };
 
@@ -65,8 +106,13 @@ export function createCursorController(
       const dt = prevT === null ? NaN : s.t - prevT;
       if (dt === 0) return [];
       const usable = dt > 0 && dt <= gestureConfig.sensor.maxGapMs;
-      if (!usable || !rates || (busy && cfg.freezeWhenBusy)) {
+      if (busy && cfg.freezeWhenBusy) {
         restart(s.t, rates ?? still);
+        return [];
+      }
+      if (!usable || !rates) {
+        // keep the px already owed, they were measured before the gap
+        resume(s.t, rates ?? still);
         return [];
       }
       const sec = dt / 1000;

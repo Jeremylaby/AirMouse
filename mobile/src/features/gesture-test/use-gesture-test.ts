@@ -3,26 +3,19 @@ import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
+import type { Preview } from '@/features/gestures/components/live-preview';
 import { gestureConfig } from '@/features/gestures/config';
 import { createGestureEngine } from '@/features/gestures/engine';
 import type { StepRecord, TestRecording } from '@/features/gestures/recording';
 import type { GestureSequence } from '@/features/gestures/sequences/types';
-import type { GestureEvent, Pose } from '@/features/gestures/types';
-import { isSameGesture } from '@/features/gestures/gestureEvent';
-import { subscribeMotion } from '@/features/motion/deviceMotion';
+import type { GestureEvent } from '@/features/gestures/types';
+import { isSameGesture } from '@/features/gestures/gesture-event';
+import { subscribeMotion } from '@/features/motion/device-motion';
 import type { MotionSample } from '@/features/motion/types';
 
 const PREVIEW_INTERVAL_MS = 100;
 
-export type Preview = {
-  pose: Pose;
-  lastGesture: GestureEvent | null;
-  sample: MotionSample | null;
-  raw: DeviceMotionMeasurement | null;
-  dtMs: number; // measured time between samples
-};
-
-export type StepResult = {
+type StepResult = {
   expected: GestureEvent | null;
   received: GestureEvent[];
   passed: boolean;
@@ -31,9 +24,9 @@ export type StepResult = {
 export type Run = {
   sequence: GestureSequence;
   step: number;
-  received: GestureEvent[]; // all gestures seen in the current step
-  passed: boolean; // expected gesture recognized (null step: nothing received)
-  results: StepResult[]; // finished steps
+  received: GestureEvent[];
+  passed: boolean;
+  results: StepResult[];
   finished: boolean;
 };
 
@@ -51,15 +44,6 @@ function isPassed(expected: GestureEvent | null, received: GestureEvent[]) {
     : received.some((g) => isSameGesture(g, expected));
 }
 
-// Gestures other than the expected one. A passed step with extras would fail
-// replay, which wants exactly the expected gesture and nothing else.
-export function extraGestures(
-  expected: GestureEvent | null,
-  received: GestureEvent[],
-) {
-  return received.filter((g) => !expected || !isSameGesture(g, expected));
-}
-
 export function useGestureTest() {
   const engine = useRef(createGestureEngine(gestureConfig));
   const latest = useRef<{
@@ -69,7 +53,7 @@ export function useGestureTest() {
     lastGesture: GestureEvent | null;
   }>({ sample: null, raw: null, dtMs: 0, lastGesture: null });
 
-  // Mutable run/recording data lives in refs: samples arrive at ~100 Hz.
+  // refs, not state: samples arrive at ~100 Hz
   const runRef = useRef<Run | null>(null);
   const recordingRef = useRef(false);
   const samples = useRef<MotionSample[]>([]);
@@ -112,8 +96,6 @@ export function useGestureTest() {
     });
   }, []);
 
-  // Ends the current step at sample time endT. Gesture steps end on their
-  // first correct gesture; a null step ends on the Next / Finish tap.
   const completeStep = useCallback(
     (r: Run, endT: number) => {
       const expected = r.sequence.gestures[r.step];
@@ -136,7 +118,6 @@ export function useGestureTest() {
         { expected, received: r.received, passed } satisfies StepResult,
       ];
       if (r.step + 1 >= r.sequence.gestures.length) {
-        // Finished: later gestures (e.g. flipUp after a flipDown test) are ignored.
         setRun({ ...r, received: r.received, passed, results, finished: true });
         if (recordingRef.current) stopRecording();
         return;
@@ -167,7 +148,6 @@ export function useGestureTest() {
     [completeStep, setRun],
   );
 
-  // Next / Finish tap, only needed for a null step.
   const next = useCallback(() => {
     const r = runRef.current;
     if (!r || r.finished) return;
@@ -208,8 +188,8 @@ export function useGestureTest() {
 
   const start = useCallback(
     (sequence: GestureSequence) => {
-      // A running recording needs one continuous engine, like replay.
-      if (!recordingRef.current) engine.current.reset();
+      engine.current.reset();
+      if (recordingRef.current) samples.current = [];
       latest.current.lastGesture = null;
       steps.current = [];
       recordedSequence.current = sequence.name;
@@ -231,7 +211,6 @@ export function useGestureTest() {
     steps.current = [];
     engine.current.reset();
     if (runRef.current) {
-      // Restart the current step so its times fall inside the recording.
       startStep();
       runRef.current = { ...runRef.current, received: [], passed: false };
       setRunState(runRef.current);

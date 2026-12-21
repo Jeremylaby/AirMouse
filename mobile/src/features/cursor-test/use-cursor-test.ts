@@ -3,17 +3,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated } from 'react-native';
 
 import type { CursorCommand } from '@/features/cursor/commands';
-import {
-  cursorConfig,
-  simScreen,
-  type CursorConfig,
-} from '@/features/cursor/config';
+import { cursorConfig, type CursorConfig } from '@/features/cursor/config';
 import { createCursorController } from '@/features/cursor/controller';
-import type { Preview } from '@/features/gesture-test/useGestureTest';
+import type { Preview } from '@/features/gestures/components/live-preview';
 import { gestureConfig } from '@/features/gestures/config';
 import { createGestureEngine } from '@/features/gestures/engine';
 import type { GestureEvent } from '@/features/gestures/types';
-import { subscribeMotion } from '@/features/motion/deviceMotion';
+import { subscribeMotion } from '@/features/motion/device-motion';
 import type { MotionSample } from '@/features/motion/types';
 
 const PREVIEW_INTERVAL_MS = 100;
@@ -48,6 +44,8 @@ function addToLog(log: LogEntry[], c: CursorCommand): LogEntry[] {
 }
 
 const clamp = (v: number, max: number) => Math.min(max, Math.max(0, v));
+
+export const simScreen = { width: 1920, height: 1080 } as const;
 
 export function useCursorTest() {
   const [engine] = useState(() => createGestureEngine(gestureConfig));
@@ -99,10 +97,8 @@ export function useCursorTest() {
       gestureConfig.sensor.updateIntervalMs,
       (sample, raw) => {
         const l = latest.current;
-        if (l.sample) {
-          const dt = sample.t - l.sample.t;
-          l.dtMs = l.dtMs === 0 ? dt : l.dtMs * 0.95 + dt * 0.05;
-        }
+        const dt = l.sample ? sample.t - l.sample.t : 0;
+        if (dt > 0) l.dtMs = l.dtMs === 0 ? dt : l.dtMs * 0.95 + dt * 0.05;
         l.sample = sample;
         l.raw = raw;
         const events = eng.update(sample);

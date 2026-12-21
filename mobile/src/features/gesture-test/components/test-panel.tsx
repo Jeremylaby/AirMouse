@@ -1,3 +1,5 @@
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
@@ -10,45 +12,47 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { exportRecording } from '@/features/gesture-test/exportRecording';
-import { LivePreview } from '@/features/gesture-test/components/LivePreview';
 import {
-  extraGestures,
   useGestureTest,
   type Run,
-} from '@/features/gesture-test/useGestureTest';
+} from '@/features/gesture-test/use-gesture-test';
 import type { TestRecording } from '@/features/gestures/recording';
+import { LivePreview } from '@/features/gestures/components/live-preview';
 import { gestureSequences } from '@/features/gestures/sequences/definitions';
+import { gestureLabel, isSameGesture } from '@/features/gestures/gesture-event';
 import type { GestureEvent } from '@/features/gestures/types';
-import { gestureLabel } from '@/features/gestures/gestureEvent';
+import { Button } from '@/shared/components/button';
 import { colors, fontSize, radius, spacing } from '@/shared/theme';
 
-function Button({
-  label,
-  onPress,
-  disabled,
-  secondary,
-}: {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  secondary?: boolean;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      style={[
-        styles.button,
-        secondary && styles.buttonSecondary,
-        disabled && styles.buttonDisabled,
-      ]}
-    >
-      <Text style={[styles.buttonLabel, secondary && styles.secondaryLabel]}>
-        {label}
-      </Text>
-    </Pressable>
-  );
+function extraGestures(
+  expected: GestureEvent | null,
+  received: GestureEvent[],
+) {
+  return received.filter((g) => !expected || !isSameGesture(g, expected));
+}
+
+async function exportRecording(rec: TestRecording): Promise<boolean> {
+  try {
+    if (!(await Sharing.isAvailableAsync())) {
+      Alert.alert('Export failed', 'Sharing is not available on this device.');
+      return false;
+    }
+    const slug = rec.sequence.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const file = new File(
+      Paths.cache,
+      `${rec.platform}-${slug}-${Date.now()}.json`,
+    );
+    file.create({ overwrite: true });
+    await file.write(JSON.stringify(rec));
+    await Sharing.shareAsync(file.uri, {
+      mimeType: 'application/json',
+      UTI: 'public.json',
+    });
+    return true;
+  } catch (e) {
+    Alert.alert('Export failed', e instanceof Error ? e.message : String(e));
+    return false;
+  }
 }
 
 const name = (g: GestureEvent | null) =>
@@ -126,7 +130,6 @@ function RunView({
   );
 }
 
-// Overlay on top of the current view. Not a route.
 export function TestPanel({ onClose }: { onClose: () => void }) {
   const t = useGestureTest();
   const [exported, setExported] = useState<TestRecording | null>(null);
@@ -176,7 +179,7 @@ export function TestPanel({ onClose }: { onClose: () => void }) {
               label={`Export ${t.recorded.sequence} (${t.recorded.samples.length} samples)`}
               onPress={() => {
                 const rec = t.recorded!;
-                void exportRecording(rec).then(() => setExported(rec));
+                void exportRecording(rec).then((ok) => ok && setExported(rec));
               }}
               secondary
             />
@@ -234,18 +237,4 @@ const styles = StyleSheet.create({
   ok: { fontSize: fontSize.md, color: colors.success },
   warn: { fontSize: fontSize.md, color: colors.warning },
   error: { fontSize: fontSize.md, color: colors.danger },
-  button: {
-    alignItems: 'center',
-    padding: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: colors.accent,
-  },
-  buttonSecondary: { backgroundColor: colors.surface },
-  buttonDisabled: { backgroundColor: colors.disabled },
-  buttonLabel: {
-    fontSize: fontSize.md,
-    fontWeight: '600',
-    color: colors.onAccent,
-  },
-  secondaryLabel: { color: colors.accent },
 });

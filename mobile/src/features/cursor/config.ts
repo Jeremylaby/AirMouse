@@ -16,5 +16,3 @@ export const cursorConfig: CursorConfig = {
   // off until the engine busy thresholds are tuned, they trip on normal pointing
   freezeWhenBusy: false,
 };
-
-export const simScreen = { width: 1920, height: 1080 } as const;

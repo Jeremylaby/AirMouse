@@ -9,7 +9,6 @@ const rollRight: GestureEvent = { type: 'roll', direction: 'right' };
 const swingLeft: GestureEvent = { type: 'swing', direction: 'left' };
 const swingRight: GestureEvent = { type: 'swing', direction: 'right' };
 
-// Names describe the motion, not the action.
 export const gestureSequences: GestureSequence[] = [
   { name: 'Shake', gestures: [shake] },
   { name: 'Flip screen down', gestures: [flipDown] },

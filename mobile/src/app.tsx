@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { CursorTestButton } from '@/features/cursor-test/components/CursorTestButton';
-import { CursorTestPanel } from '@/features/cursor-test/components/CursorTestPanel';
-import { TestButton } from '@/features/gesture-test/components/TestButton';
-import { TestPanel } from '@/features/gesture-test/components/TestPanel';
+import { CursorTestButton } from '@/features/cursor-test/components/cursor-test-button';
+import { CursorTestPanel } from '@/features/cursor-test/components/cursor-test-panel';
+import { TestButton } from '@/features/gesture-test/components/test-button';
+import { TestPanel } from '@/features/gesture-test/components/test-panel';
 import { spacing } from '@/shared/theme';
 
 type Panel = 'gesture' | 'cursor' | null;

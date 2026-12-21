@@ -2,6 +2,7 @@
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 const eslintConfigPrettier = require('eslint-config-prettier/flat');
+const checkFile = require('eslint-plugin-check-file');
 const reactNative = require('eslint-plugin-react-native');
 
 const noParentImports = {
@@ -44,6 +45,20 @@ module.exports = defineConfig([
         },
       ],
 
+      'import/no-cycle': 'error',
+      'import/no-restricted-paths': [
+        'error',
+        {
+          zones: [
+            {
+              target: './src/shared',
+              from: './src/features',
+              message: 'shared/ must not import from features/.',
+            },
+          ],
+        },
+      ],
+
       // No barrel files
       'no-restricted-syntax': [
         'error',
@@ -55,6 +70,22 @@ module.exports = defineConfig([
           selector: 'ExportNamedDeclaration[source]',
           message: 'No barrel files. Import directly from the source file.',
         },
+      ],
+    },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    plugins: { 'check-file': checkFile },
+    rules: {
+      'check-file/filename-naming-convention': [
+        'error',
+        { '**/*.{ts,tsx}': 'KEBAB_CASE' },
+        { ignoreMiddleExtensions: true },
+      ],
+      'check-file/folder-naming-convention': [
+        'error',
+        { 'src/**/': 'KEBAB_CASE' },
+        { ignoreWords: ['__tests__'] },
       ],
     },
   },

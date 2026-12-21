@@ -1,6 +1,6 @@
 import type { MotionSample, Vec3 } from '@/features/motion/types';
 
-// The OS gravity estimate is gyro-aided, so it stays stable during swings, unlike raw accG.
+// gyro-aided OS estimate, stable during swings unlike raw accG
 export function gravity(s: MotionSample): Vec3 {
   return {
     x: s.accG.x - s.acc.x,
