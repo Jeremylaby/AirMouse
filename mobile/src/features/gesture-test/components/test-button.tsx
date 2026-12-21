@@ -12,9 +12,6 @@ export function TestButton({ onPress }: { onPress: () => void }) {
 
 const styles = StyleSheet.create({
   button: {
-    position: 'absolute',
-    right: spacing.md,
-    bottom: spacing.xl,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.full,

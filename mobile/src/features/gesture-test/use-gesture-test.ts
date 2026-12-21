@@ -3,24 +3,17 @@ import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
+import type { Preview } from '@/features/gestures/components/live-preview';
 import { gestureConfig } from '@/features/gestures/config';
 import { createGestureEngine } from '@/features/gestures/engine';
 import type { StepRecord, TestRecording } from '@/features/gestures/recording';
 import type { GestureSequence } from '@/features/gestures/sequences/types';
-import type { GestureEvent, Pose } from '@/features/gestures/types';
+import type { GestureEvent } from '@/features/gestures/types';
 import { isSameGesture } from '@/features/gestures/gesture-event';
 import { subscribeMotion } from '@/features/motion/device-motion';
 import type { MotionSample } from '@/features/motion/types';
 
 const PREVIEW_INTERVAL_MS = 100;
-
-export type Preview = {
-  pose: Pose;
-  lastGesture: GestureEvent | null;
-  sample: MotionSample | null;
-  raw: DeviceMotionMeasurement | null;
-  dtMs: number;
-};
 
 type StepResult = {
   expected: GestureEvent | null;

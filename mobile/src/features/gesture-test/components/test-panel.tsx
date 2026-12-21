@@ -14,15 +14,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   useGestureTest,
-  type Preview,
   type Run,
 } from '@/features/gesture-test/use-gesture-test';
 import type { TestRecording } from '@/features/gestures/recording';
+import { LivePreview } from '@/features/gestures/components/live-preview';
 import { gestureSequences } from '@/features/gestures/sequences/definitions';
 import { gestureLabel, isSameGesture } from '@/features/gestures/gesture-event';
 import type { GestureEvent } from '@/features/gestures/types';
-import { gravity } from '@/features/motion/physics';
-import type { Vec3 } from '@/features/motion/types';
+import { Button } from '@/shared/components/button';
 import { colors, fontSize, radius, spacing } from '@/shared/theme';
 
 function extraGestures(
@@ -54,69 +53,6 @@ async function exportRecording(rec: TestRecording): Promise<boolean> {
     Alert.alert('Export failed', e instanceof Error ? e.message : String(e));
     return false;
   }
-}
-
-const fmt = (n: number) => n.toFixed(2);
-const vec = (v: Vec3) => `${fmt(v.x)}  ${fmt(v.y)}  ${fmt(v.z)}`;
-
-function LivePreview({ preview }: { preview: Preview }) {
-  const { sample, raw } = preview;
-  return (
-    <View style={styles.previewBox}>
-      <Text style={styles.previewMain}>
-        Pose: {preview.pose} | Last:{' '}
-        {preview.lastGesture ? gestureLabel(preview.lastGesture) : '-'}
-      </Text>
-      {sample && raw ? (
-        <>
-          <Text style={styles.previewMono}>acc (x y z): {vec(sample.acc)}</Text>
-          <Text style={styles.previewMono}>
-            accG (x y z): {vec(sample.accG)}
-          </Text>
-          <Text style={styles.previewMono}>
-            accG-acc (x y z): {vec(gravity(sample))}
-          </Text>
-          <Text style={styles.previewMono}>
-            rotationRate (a b g):{' '}
-            {`${fmt(sample.rotRate.alpha)}  ${fmt(sample.rotRate.beta)}  ${fmt(sample.rotRate.gamma)}`}
-          </Text>
-          <Text style={styles.previewMono}>
-            interval: {fmt(raw.interval)} | measured dt: {fmt(preview.dtMs)} ms
-          </Text>
-        </>
-      ) : (
-        <Text style={styles.previewMono}>No motion data</Text>
-      )}
-    </View>
-  );
-}
-
-function Button({
-  label,
-  onPress,
-  disabled,
-  secondary,
-}: {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  secondary?: boolean;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      style={[
-        styles.button,
-        secondary && styles.buttonSecondary,
-        disabled && styles.buttonDisabled,
-      ]}
-    >
-      <Text style={[styles.buttonLabel, secondary && styles.secondaryLabel]}>
-        {label}
-      </Text>
-    </Pressable>
-  );
 }
 
 const name = (g: GestureEvent | null) =>
@@ -301,29 +237,4 @@ const styles = StyleSheet.create({
   ok: { fontSize: fontSize.md, color: colors.success },
   warn: { fontSize: fontSize.md, color: colors.warning },
   error: { fontSize: fontSize.md, color: colors.danger },
-  button: {
-    alignItems: 'center',
-    padding: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: colors.accent,
-  },
-  buttonSecondary: { backgroundColor: colors.surface },
-  buttonDisabled: { backgroundColor: colors.disabled },
-  buttonLabel: {
-    fontSize: fontSize.md,
-    fontWeight: '600',
-    color: colors.onAccent,
-  },
-  secondaryLabel: { color: colors.accent },
-  previewBox: {
-    gap: spacing.xs,
-    padding: spacing.sm,
-    backgroundColor: colors.surface,
-  },
-  previewMain: { fontSize: fontSize.md, fontWeight: '600', color: colors.text },
-  previewMono: {
-    fontSize: fontSize.sm,
-    fontVariant: ['tabular-nums'],
-    color: colors.textMuted,
-  },
 });
