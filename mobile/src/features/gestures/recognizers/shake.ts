@@ -1,5 +1,5 @@
 import type { GestureConfig } from '@/features/gestures/config';
-import { TriggerGate } from '@/features/gestures/trigger';
+import { TriggerGate } from '@/features/gestures/recognizers/triggerGate';
 import type {
   GestureEvent,
   GestureRecognizer,
@@ -7,9 +7,6 @@ import type {
 import type { MotionSample, Vec3 } from '@/features/motion/types';
 import { dot, magnitude } from '@/features/motion/physics';
 
-// Peaks count when their direction, projected on the first peak, flips,
-// so diagonal shakes work too. 'once': rearm only after cooldownMs without
-// any sample above peakAccel.
 export class ShakeRecognizer implements GestureRecognizer {
   private readonly gate: TriggerGate;
   private peaks: number[] = []; // t of counted peaks

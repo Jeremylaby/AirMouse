@@ -1,12 +1,13 @@
 import type { GestureConfig } from '@/features/gestures/config';
-import { RateIntegrator } from '@/features/gestures/integrator';
+import { RateIntegrator } from '@/features/gestures/recognizers/rateIntegrator';
 import { rollRightSign } from '@/features/gestures/signs';
-import { TriggerGate } from '@/features/gestures/trigger';
+import { TriggerGate } from '@/features/gestures/recognizers/triggerGate';
 import type {
   GestureEvent,
   GestureRecognizer,
+  Pose,
 } from '@/features/gestures/types';
-import type { MotionSample, Pose } from '@/features/motion/types';
+import type { MotionSample } from '@/features/motion/types';
 import { rotationRate } from '@/features/motion/physics';
 
 type Pending = {
@@ -16,9 +17,6 @@ type Pending = {
   endT: number | null; // rotation stopped at
 };
 
-// The event waits until the rotation stops and the pose settles, and is
-// dropped as a flip when it goes past maxAngleDeg or ends on the opposite face.
-// 'once': the next roll the other way is the return; it is swallowed and rearms.
 export class RollRecognizer implements GestureRecognizer {
   private readonly gate: TriggerGate;
   private readonly integrator: RateIntegrator;

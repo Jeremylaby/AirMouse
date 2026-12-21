@@ -24,7 +24,6 @@ export const gestureSequences: GestureSequence[] = [
   {
     name: 'Roll left + swing right',
     gestures: [rollLeft, swingRight],
-    withinMs: 1500,
   },
   {
     name: 'Three swings right',

@@ -38,7 +38,6 @@ export type GestureConfig = {
     recenterCalmMs: number;
     stuckRecenterMs: number;
   };
-  sequence: { defaultWithinMs: number };
 };
 
 export const gestureConfig: GestureConfig = {
@@ -86,5 +85,4 @@ export const gestureConfig: GestureConfig = {
     recenterCalmMs: 500,
     stuckRecenterMs: 1500,
   },
-  sequence: { defaultWithinMs: 1500 },
 };

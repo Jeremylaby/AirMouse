@@ -1,4 +1,13 @@
-import type { MotionSample, Pose } from '@/features/motion/types';
+import type { MotionSample } from '@/features/motion/types';
+
+export type Pose =
+  | 'faceUp'
+  | 'faceDown'
+  | 'onSideLeft'
+  | 'onSideRight'
+  | 'bottomDown'
+  | 'topDown'
+  | 'between';
 
 export type GestureEvent =
   | { type: 'shake' }
