@@ -20,6 +20,7 @@ mobile/src/
 
 - Everything for one feature lives in `features/<feature>/`.
 - No barrel files (`index.ts` that re-exports). Import from the source file via `@/`.
+- Don't export in advance. Export a function, type or constant only when another file imports it.
 
 ## Tests
 
