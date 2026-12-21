@@ -1,4 +1,4 @@
-export class RateIntegrator {
+export class RateToAngle {
   private prev: { t: number; w: number } | null = null;
 
   constructor(private readonly maxGapMs: number) {}

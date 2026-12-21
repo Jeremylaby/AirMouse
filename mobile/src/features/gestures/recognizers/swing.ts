@@ -1,5 +1,5 @@
 import type { GestureConfig } from '@/features/gestures/config';
-import { RateIntegrator } from '@/features/gestures/recognizers/rate-integrator';
+import { RateToAngle } from '@/features/gestures/recognizers/rate-to-angle';
 import { swingLeftSign } from '@/features/gestures/signs';
 import { TriggerGate } from '@/features/gestures/recognizers/trigger-gate';
 import type {
@@ -23,7 +23,7 @@ export class SwingRecognizer implements GestureRecognizer {
   private state: State = 'center';
   private angle = 0;
   private peakOut = 0;
-  private readonly integrator: RateIntegrator;
+  private readonly rateToAngle: RateToAngle;
   private calmSince: number | null = null;
 
   constructor(
@@ -31,13 +31,13 @@ export class SwingRecognizer implements GestureRecognizer {
     sensor: GestureConfig['sensor'],
   ) {
     this.gate = new TriggerGate(config.trigger, config.minIntervalMs);
-    this.integrator = new RateIntegrator(sensor.maxGapMs);
+    this.rateToAngle = new RateToAngle(sensor.maxGapMs);
   }
 
   update(s: MotionSample, pose: Pose): GestureEvent | null {
     if (pose !== 'onSideLeft' && pose !== 'onSideRight') {
       this.recenter();
-      this.integrator.reset();
+      this.rateToAngle.reset();
       return null;
     }
     const c = this.config;
@@ -45,7 +45,7 @@ export class SwingRecognizer implements GestureRecognizer {
     const gMag = magnitude(g);
     const omega = rotationRate(s);
     const w = gMag > 0 ? dot(omega, g) / gMag : 0;
-    this.angle += this.integrator.step(s.t, w);
+    this.angle += this.rateToAngle.step(s.t, w);
 
     if (magnitude(omega) >= c.recenterCalmSpeed) this.calmSince = null;
     else if (this.calmSince === null) this.calmSince = s.t;
@@ -83,7 +83,7 @@ export class SwingRecognizer implements GestureRecognizer {
   reset(): void {
     this.gate.reset();
     this.recenter();
-    this.integrator.reset();
+    this.rateToAngle.reset();
   }
 
   private recenter(): void {

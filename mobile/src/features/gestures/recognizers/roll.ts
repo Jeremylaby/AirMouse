@@ -1,5 +1,5 @@
 import type { GestureConfig } from '@/features/gestures/config';
-import { RateIntegrator } from '@/features/gestures/recognizers/rate-integrator';
+import { RateToAngle } from '@/features/gestures/recognizers/rate-to-angle';
 import { rollRightSign } from '@/features/gestures/signs';
 import { TriggerGate } from '@/features/gestures/recognizers/trigger-gate';
 import type {
@@ -19,7 +19,7 @@ type Pending = {
 
 export class RollRecognizer implements GestureRecognizer {
   private readonly gate: TriggerGate;
-  private readonly integrator: RateIntegrator;
+  private readonly rateToAngle: RateToAngle;
   private steps: { t: number; d: number; pose: Pose }[] = [];
   private angle = 0;
   private pending: Pending | null = null;
@@ -31,13 +31,13 @@ export class RollRecognizer implements GestureRecognizer {
     sensor: GestureConfig['sensor'],
   ) {
     this.gate = new TriggerGate(config.trigger, config.minIntervalMs);
-    this.integrator = new RateIntegrator(sensor.maxGapMs);
+    this.rateToAngle = new RateToAngle(sensor.maxGapMs);
   }
 
   update(s: MotionSample, pose: Pose): GestureEvent | null {
     const c = this.config;
     const w = rotationRate(s).y;
-    const d = this.integrator.step(s.t, w);
+    const d = this.rateToAngle.step(s.t, w);
 
     if (this.rotDir !== 0) {
       if (Math.sign(w) === this.rotDir && Math.abs(w) >= c.stopSpeed) {
@@ -83,7 +83,7 @@ export class RollRecognizer implements GestureRecognizer {
 
   reset(): void {
     this.gate.reset();
-    this.integrator.reset();
+    this.rateToAngle.reset();
     this.clearWindow();
     this.pending = null;
     this.rotDir = 0;
