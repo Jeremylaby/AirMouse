@@ -93,83 +93,21 @@ export function useGestureTest() {
     setRunState(r);
   }, []);
 
-  const startStep = useCallback(() => {
-    stepStartT.current = latest.current.sample?.t ?? 0;
-    stepEvents.current = [];
-  }, []);
-
-  const stopRecording = useCallback(() => {
-    recordingRef.current = false;
-    setRecording(false);
-    setRecorded({
-      sequence: recordedSequence.current,
-      platform: Platform.OS === 'ios' ? 'ios' : 'android',
-      recordedAt: new Date().toISOString(),
-      config: gestureConfig,
-      steps: steps.current,
-      samples: samples.current,
-    });
-  }, []);
-
-  // Ends the current step at sample time endT. Gesture steps end on their
-  // first correct gesture; a null step ends on the Next / Finish tap.
-  const completeStep = useCallback(
-    (r: Run, endT: number) => {
-      const expected = r.sequence.gestures[r.step];
-      const passed = isPassed(expected, r.received);
-      if (recordingRef.current) {
-        const first = stepEvents.current.find((e) => e.type === expected);
-        steps.current.push({
-          index: r.step,
-          expected,
-          received: stepEvents.current,
-          passedAt: first?.t ?? null,
-          startT: stepStartT.current,
-          endT,
-        });
-      }
-      const results = [
-        ...r.results,
-        { expected, received: r.received, passed } satisfies StepResult,
-      ];
-      if (r.step + 1 >= r.sequence.gestures.length) {
-        // Finished: later gestures (e.g. flipUp after a flipDown test) are ignored.
-        setRun({ ...r, received: r.received, passed, results, finished: true });
-        if (recordingRef.current) stopRecording();
-        return;
-      }
-      stepStartT.current = endT;
-      stepEvents.current = [];
-      setRun({ ...r, step: r.step + 1, received: [], passed: false, results });
-    },
-    [setRun, stopRecording],
-  );
-
   const handleGesture = useCallback(
-    (type: GestureType, t: number) => {
+    (type: GestureType) => {
       latest.current.lastGesture = type;
       const r = runRef.current;
       if (!r || r.finished) return;
-      stepEvents.current.push({ type, t });
+      stepEvents.current.push({ type, t: latest.current.sample?.t ?? 0 });
       const expected = r.sequence.gestures[r.step];
+      const wasPassed = r.passed;
       const received = [...r.received, type];
       const passed = isPassed(expected, received);
-      if (expected !== null && passed) {
-        haptic();
-        completeStep({ ...r, received, passed }, t);
-        return;
-      }
+      if (passed && !wasPassed && expected !== null) haptic();
       setRun({ ...r, received, passed });
     },
-    [completeStep, setRun],
+    [setRun],
   );
-
-  // Next / Finish tap, only needed for a null step.
-  const next = useCallback(() => {
-    const r = runRef.current;
-    if (!r || r.finished) return;
-    completeStep(r, latest.current.sample?.t ?? stepStartT.current);
-  }, [completeStep]);
 
   useEffect(() => {
     const eng = engine.current;
@@ -184,7 +122,7 @@ export function useGestureTest() {
         l.sample = sample;
         l.raw = raw;
         if (recordingRef.current) samples.current.push(sample);
-        for (const e of eng.update(sample)) handleGesture(e.type, sample.t);
+        for (const e of eng.update(sample)) handleGesture(e.type);
       },
     );
     const timer = setInterval(() => {
@@ -202,6 +140,11 @@ export function useGestureTest() {
       clearInterval(timer);
     };
   }, [handleGesture]);
+
+  const startStep = useCallback(() => {
+    stepStartT.current = latest.current.sample?.t ?? 0;
+    stepEvents.current = [];
+  }, []);
 
   const start = useCallback(
     (sequence: GestureSequence) => {
@@ -223,6 +166,19 @@ export function useGestureTest() {
     [setRun, startStep],
   );
 
+  const stopRecording = useCallback(() => {
+    recordingRef.current = false;
+    setRecording(false);
+    setRecorded({
+      sequence: recordedSequence.current,
+      platform: Platform.OS === 'ios' ? 'ios' : 'android',
+      recordedAt: new Date().toISOString(),
+      config: gestureConfig,
+      steps: steps.current,
+      samples: samples.current,
+    });
+  }, []);
+
   const startRecording = useCallback(() => {
     samples.current = [];
     steps.current = [];
@@ -243,6 +199,37 @@ export function useGestureTest() {
     if (recordingRef.current) stopRecording();
     else startRecording();
   }, [startRecording, stopRecording]);
+
+  // Next / Finish tap.
+  const next = useCallback(() => {
+    const r = runRef.current;
+    if (!r || r.finished) return;
+    const expected = r.sequence.gestures[r.step];
+    const passed = isPassed(expected, r.received);
+    const endT = latest.current.sample?.t ?? stepStartT.current;
+    if (recordingRef.current) {
+      const first = stepEvents.current.find((e) => e.type === expected);
+      steps.current.push({
+        index: r.step,
+        expected,
+        received: stepEvents.current,
+        passedAt: first?.t ?? null,
+        startT: stepStartT.current,
+        endT,
+      });
+    }
+    const results = [
+      ...r.results,
+      { expected, received: r.received, passed } satisfies StepResult,
+    ];
+    if (r.step + 1 >= r.sequence.gestures.length) {
+      setRun({ ...r, results, finished: true });
+      if (recordingRef.current) stopRecording();
+      return;
+    }
+    startStep();
+    setRun({ ...r, step: r.step + 1, received: [], passed: false, results });
+  }, [setRun, startStep, stopRecording]);
 
   const exitRun = useCallback(() => setRun(null), [setRun]);
 

@@ -13,8 +13,6 @@ Feature based:
 
 No barrel files (`index.ts` that re-exports). Import directly from the source file. ESLint enforces this.
 
-Tests go in `<feature>/__tests__/` only (ESLint enforces it). See the `code-style` skill (`.agents/skills/code-style`).
-
 Keep the number of screens minimal. Prefer adding to an existing screen over a new one.
 
 ## Commands
