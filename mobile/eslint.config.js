@@ -52,6 +52,20 @@ module.exports = defineConfig([
       ],
     },
   },
+  // Tests only in <feature>/__tests__/
+  {
+    files: ['**/*.{test,spec}.{ts,tsx}'],
+    ignores: ['**/__tests__/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Program',
+          message: 'Put test files in <feature>/__tests__/.',
+        },
+      ],
+    },
+  },
   {
     ignores: ['dist/*'],
   },
