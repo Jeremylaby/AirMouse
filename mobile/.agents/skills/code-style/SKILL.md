@@ -1,6 +1,6 @@
 ---
 name: code-style
-description: AirMouse mobile code style – feature-based folders, where test files go, and when to comment. Use when writing code, tests or fixtures in mobile/, or when asked about /code-style.
+description: AirMouse mobile code style – feature-based folders, where code and tests go, exports, and when to comment. Use when writing code, tests or fixtures in mobile/, or when asked about /code-style.
 ---
 
 # AirMouse code style (mobile)
@@ -23,6 +23,17 @@ mobile/src/
 - Don't export in advance. Export a function, type or constant only when another file imports it.
 - Don't add code that nothing in the branch uses, even if it is planned for later. Add it in the PR where it is first used.
   Exception: the shared layer of `parallel-implement` (types, stubs) that the parallel parts use.
+
+## Where code lives
+
+Put a function, hook or component as close as possible to where it is used:
+
+- Used by one file only → keep it inside that file, not exported.
+- Used by several files in one feature → its own file in `features/<feature>/`.
+- Used by several features → its own file in the matching `shared/` folder:
+  `shared/components/`, `shared/hooks/`, or a file named after what it does (e.g. `shared/vec3.ts`). No `utils/` catch-all.
+
+Move it up a level only when a second user appears. Create `shared/` folders only when something goes in them.
 
 ## Tests
 
