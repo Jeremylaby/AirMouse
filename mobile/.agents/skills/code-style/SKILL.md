@@ -56,8 +56,6 @@ Move it up a level only when a second user appears. Create `shared/` folders onl
 - A helper that grows past 25 lines, needs state or logic, or is used by another file goes to its own file.
 - Non-component logic (I/O, calculations) does not live in a component file. It goes in a hook or its own file.
 
-ESLint cannot check this (`react/no-multi-comp` either forbids all helpers or none), so keep to it in code and review.
-
 ## Tests
 
 - Test files are named `*.test.ts` / `*.test.tsx` (not `.spec`).
