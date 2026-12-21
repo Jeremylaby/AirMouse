@@ -4,6 +4,11 @@ const expoConfig = require('eslint-config-expo/flat');
 const eslintConfigPrettier = require('eslint-config-prettier/flat');
 const reactNative = require('eslint-plugin-react-native');
 
+const noParentImports = {
+  group: ['../*'],
+  message: 'Use the @/ alias instead of relative parent imports.',
+};
+
 module.exports = defineConfig([
   expoConfig,
   eslintConfigPrettier,
@@ -30,9 +35,10 @@ module.exports = defineConfig([
         'error',
         {
           patterns: [
+            noParentImports,
             {
-              group: ['../*'],
-              message: 'Use the @/ alias instead of relative parent imports.',
+              group: ['**/__tests__/**'],
+              message: 'App code must not import from __tests__/.',
             },
           ],
         },
@@ -64,6 +70,13 @@ module.exports = defineConfig([
           message: 'Put test files in <feature>/__tests__/.',
         },
       ],
+    },
+  },
+  // Tests may import their own helpers from __tests__/
+  {
+    files: ['**/__tests__/**'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [noParentImports] }],
     },
   },
   {
