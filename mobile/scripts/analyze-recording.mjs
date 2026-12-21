@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
-// Same mapping as rotationRate() in src/features/motion/types.ts.
+// Same mapping as rotationRate() in src/features/motion/physics.ts.
 // Flip here (and there) if device verification shows another mapping.
 const ROTATION_AXES = { x: 'alpha', y: 'beta', z: 'gamma' };
 
@@ -118,7 +118,6 @@ function compute(rec) {
       }
     }
     rollCum.push(cum);
-    // roll angle over the last ROLL_WINDOW_MS
     let j = k;
     while (j > 0 && smp.t - rec.samples[j - 1].t <= rollWindowMs) j--;
     s.t.push(smp.t);
@@ -217,7 +216,7 @@ function summarize(name, rec, s) {
 
 // --- HTML / SVG ---
 
-const COLORS = ['#2a6fdb', '#d9622b', '#2a9d5c', '#8a4fd1'];
+const COLORS = ['#2a6fdb', '#d9622b', '#2a9d5c', '#8a4fd1', '#c23b7a'];
 const W = 1000;
 const H = 150;
 const PAD = { l: 52, r: 12, t: 8, b: 18 };
@@ -382,7 +381,7 @@ function section(name, rec, s, summary) {
       c ? [{ label: 'busy.rotationRate', v: c.busy.rotationRate }] : [],
     ),
     chart(
-      'roll angle, 500 ms window',
+      `roll angle, ${c?.roll?.maxDurationMs ?? DEFAULT_ROLL_WINDOW_MS} ms window`,
       'deg',
       rec,
       s,
