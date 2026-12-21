@@ -7,7 +7,8 @@ import { gestureConfig } from '@/features/gestures/config';
 import { createGestureEngine } from '@/features/gestures/engine';
 import type { StepRecord, TestRecording } from '@/features/gestures/recording';
 import type { GestureSequence } from '@/features/gestures/sequences/types';
-import type { GestureType } from '@/features/gestures/types';
+import type { GestureEvent } from '@/features/gestures/types';
+import { isSameGesture } from '@/features/gestures/gestureEvent';
 import { subscribeMotion } from '@/features/motion/deviceMotion';
 import type { MotionSample, Pose } from '@/features/motion/types';
 
@@ -15,22 +16,22 @@ const PREVIEW_INTERVAL_MS = 100;
 
 export type Preview = {
   pose: Pose;
-  lastGesture: GestureType | null;
+  lastGesture: GestureEvent | null;
   sample: MotionSample | null;
   raw: DeviceMotionMeasurement | null;
   dtMs: number; // measured time between samples
 };
 
 export type StepResult = {
-  expected: GestureType | null;
-  received: GestureType[];
+  expected: GestureEvent | null;
+  received: GestureEvent[];
   passed: boolean;
 };
 
 export type Run = {
   sequence: GestureSequence;
   step: number;
-  received: GestureType[]; // all gestures seen in the current step
+  received: GestureEvent[]; // all gestures seen in the current step
   passed: boolean; // expected gesture recognized (null step: nothing received)
   results: StepResult[]; // finished steps
   finished: boolean;
@@ -44,19 +45,19 @@ function haptic() {
   }
 }
 
-function isPassed(expected: GestureType | null, received: GestureType[]) {
+function isPassed(expected: GestureEvent | null, received: GestureEvent[]) {
   return expected === null
     ? received.length === 0
-    : received.includes(expected);
+    : received.some((g) => isSameGesture(g, expected));
 }
 
 // Gestures other than the expected one. A passed step with extras would fail
 // replay, which wants exactly the expected gesture and nothing else.
 export function extraGestures(
-  expected: GestureType | null,
-  received: GestureType[],
+  expected: GestureEvent | null,
+  received: GestureEvent[],
 ) {
-  return received.filter((g) => g !== expected);
+  return received.filter((g) => !expected || !isSameGesture(g, expected));
 }
 
 export function useGestureTest() {
@@ -65,7 +66,7 @@ export function useGestureTest() {
     sample: MotionSample | null;
     raw: DeviceMotionMeasurement | null;
     dtMs: number;
-    lastGesture: GestureType | null;
+    lastGesture: GestureEvent | null;
   }>({ sample: null, raw: null, dtMs: 0, lastGesture: null });
 
   // Mutable run/recording data lives in refs: samples arrive at ~100 Hz.
@@ -74,7 +75,7 @@ export function useGestureTest() {
   const samples = useRef<MotionSample[]>([]);
   const steps = useRef<StepRecord[]>([]);
   const stepStartT = useRef(0);
-  const stepEvents = useRef<{ type: GestureType; t: number }[]>([]);
+  const stepEvents = useRef<{ gesture: GestureEvent; t: number }[]>([]);
   const recordedSequence = useRef('Raw');
 
   const [preview, setPreview] = useState<Preview>({
@@ -118,7 +119,9 @@ export function useGestureTest() {
       const expected = r.sequence.gestures[r.step];
       const passed = isPassed(expected, r.received);
       if (recordingRef.current) {
-        const first = stepEvents.current.find((e) => e.type === expected);
+        const first = stepEvents.current.find(
+          (e) => expected && isSameGesture(e.gesture, expected),
+        );
         steps.current.push({
           index: r.step,
           expected,
@@ -146,13 +149,13 @@ export function useGestureTest() {
   );
 
   const handleGesture = useCallback(
-    (type: GestureType, t: number) => {
-      latest.current.lastGesture = type;
+    (gesture: GestureEvent, t: number) => {
+      latest.current.lastGesture = gesture;
       const r = runRef.current;
       if (!r || r.finished) return;
-      stepEvents.current.push({ type, t });
+      stepEvents.current.push({ gesture, t });
       const expected = r.sequence.gestures[r.step];
-      const received = [...r.received, type];
+      const received = [...r.received, gesture];
       const passed = isPassed(expected, received);
       if (expected !== null && passed) {
         haptic();
@@ -184,7 +187,7 @@ export function useGestureTest() {
         l.sample = sample;
         l.raw = raw;
         if (recordingRef.current) samples.current.push(sample);
-        for (const e of eng.update(sample)) handleGesture(e.type, sample.t);
+        for (const e of eng.update(sample)) handleGesture(e, sample.t);
       },
     );
     const timer = setInterval(() => {

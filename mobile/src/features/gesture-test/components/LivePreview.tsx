@@ -1,7 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { Preview } from '@/features/gesture-test/useGestureTest';
-import { gravity, type Vec3 } from '@/features/motion/types';
+import { gestureLabel } from '@/features/gestures/gestureEvent';
+import type { Vec3 } from '@/features/motion/types';
+import { gravity } from '@/features/motion/physics';
 import { colors, fontSize, spacing } from '@/shared/theme';
 
 const fmt = (n: number) => n.toFixed(2);
@@ -13,7 +15,8 @@ export function LivePreview({ preview }: { preview: Preview }) {
   return (
     <View style={styles.box}>
       <Text style={styles.main}>
-        Pose: {preview.pose} | Last: {preview.lastGesture ?? '-'}
+        Pose: {preview.pose} | Last:{' '}
+        {preview.lastGesture ? gestureLabel(preview.lastGesture) : '-'}
       </Text>
       {sample && raw ? (
         <>
