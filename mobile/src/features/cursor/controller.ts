@@ -22,7 +22,9 @@ export function createCursorController(
   void config;
   return {
     update: (_s, gestures) =>
-      gestures.some((g) => g.type === 'flipDown') ? [{ type: 'center' }] : [],
+      gestures.some((g) => g.type === 'flip' && g.direction === 'down')
+        ? [{ type: 'center' }]
+        : [],
     setConfig: () => {},
     reset: () => {},
   };
