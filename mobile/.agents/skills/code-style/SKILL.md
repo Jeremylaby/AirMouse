@@ -31,7 +31,7 @@ Put a function, hook or component as close as possible to where it is used:
 - Used by one file only → keep it inside that file, not exported.
 - Used by several files in one feature → its own file in `features/<feature>/`.
 - Used by several features → its own file in the matching `shared/` folder:
-  `shared/components/`, `shared/hooks/`, or a file named after what it does (e.g. `shared/vec3.ts`). No `utils/` catch-all.
+  `shared/components/`, `shared/hooks/`, or a file named after what it does. No `utils/` catch-all.
 
 Move it up a level only when a second user appears. Create `shared/` folders only when something goes in them.
 
