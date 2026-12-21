@@ -33,6 +33,8 @@ Put a function, hook or component as close as possible to where it is used:
 - Used by several features → its own file in the matching `shared/` folder:
   `shared/components/`, `shared/hooks/`, or a file named after what it does. No `utils/` catch-all.
 
+`types.ts` contains only types. Functions and constants go in their own files.
+
 Move it up a level only when a second user appears. Create `shared/` folders only when something goes in them.
 
 ## Tests
