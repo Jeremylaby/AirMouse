@@ -96,7 +96,6 @@ function RunView({
 
   const expected = sequence.gestures[step];
   const wrong = extraGestures(expected, run.received);
-  const nextEnabled = expected === null || run.passed;
 
   return (
     <View style={styles.section}>
@@ -104,21 +103,21 @@ function RunView({
       <Text style={styles.text}>
         Step {step + 1} of {total}
       </Text>
-      <Text style={styles.gesture}>
-        {name(expected)}
-        {expected !== null && run.passed ? ' ✓' : ''}
-      </Text>
+      <Text style={styles.gesture}>{name(expected)}</Text>
+      {expected !== null && (
+        <Text style={styles.text}>Moves on by itself when recognized</Text>
+      )}
       {wrong.length > 0 && (
         <Text style={run.passed ? styles.warn : styles.error}>
-          {expected === null ? 'Unexpected' : run.passed ? 'Extra' : 'Wrong'}:{' '}
-          {wrong.join(', ')}
+          {expected === null ? 'Unexpected' : 'Wrong'}: {wrong.join(', ')}
         </Text>
       )}
-      <Button
-        label={step + 1 === total ? 'Finish' : 'Next'}
-        onPress={onNext}
-        disabled={!nextEnabled}
-      />
+      {expected === null && (
+        <Button
+          label={step + 1 === total ? 'Finish' : 'Next'}
+          onPress={onNext}
+        />
+      )}
       <Button label="Cancel" onPress={onExit} secondary />
     </View>
   );
