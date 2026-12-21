@@ -19,7 +19,6 @@ import type { MotionSample } from '@/features/motion/types';
 const PREVIEW_INTERVAL_MS = 100;
 const LOG_SIZE = 5;
 
-// Consecutive moves are merged into one line so 'center' stays visible.
 type LogEntry =
   { type: 'center' } | { type: 'move'; dx: number; dy: number; n: number };
 
@@ -53,8 +52,7 @@ const clamp = (v: number, max: number) => Math.min(max, Math.max(0, v));
 export function useCursorTest() {
   const [engine] = useState(() => createGestureEngine(gestureConfig));
   const [controller] = useState(() => createCursorController(cursorConfig));
-  // Cursor in desktop px, start at center. Drawn through x/y in 0..1.
-  // Samples arrive at ~100 Hz, so nothing here goes through React state.
+  // desktop px in a ref, not state: samples arrive at ~100 Hz
   const pos = useRef({ x: simScreen.width / 2, y: simScreen.height / 2 });
   const [x] = useState(() => new Animated.Value(0.5));
   const [y] = useState(() => new Animated.Value(0.5));

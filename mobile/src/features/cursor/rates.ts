@@ -7,27 +7,13 @@ import {
   rotationRate,
 } from '@/features/motion/physics';
 
-// Below this length of the phone X axis projected on the horizontal plane
-// (phone rolled more than 60°), pitch fades out instead of being scaled up.
+// pitch fades out when the phone is rolled more than ~60°
 const minHorizontal = 0.5;
 
-// Below this |g| (m/s²) the vertical is unknown (free fall, bad sample).
+// m/s², below this the vertical is unknown
 const minGravity = 1;
 
-// Cursor rates in deg/s: yaw > 0 is right, pitch > 0 is up.
-//
-// Both axes are taken in the world frame (from gravity), not the phone
-// frame, so they do not depend on how the phone is held:
-// - yaw = rotation around vertical (ω·ĝ, like swing). Turning left/right
-//   moves the cursor the same way whether the phone is flat, upright or
-//   tilted in between.
-// - pitch = rotation around the horizontal axis across the phone (phone X
-//   projected on the horizontal plane). It is orthogonal to vertical, so a
-//   tilted or rolled grip does not leak yaw into pitch. With the phone on
-//   its side X is near vertical and pitch is undefined, so it fades to 0.
-//   Face down inverts pitch. That is fine: face down is part of the flip
-//   calibration gesture, not a pointing grip.
-// Returns null for an unusable sample (|g| too small or non-finite values).
+// Axes come from gravity, not the phone frame, so they do not depend on the grip.
 export function cursorRates(
   s: MotionSample,
 ): { yaw: number; pitch: number } | null {

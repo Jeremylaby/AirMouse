@@ -38,8 +38,7 @@ function NumberField({
   valid: (n: number) => boolean;
   onChange: (n: number) => void;
 }) {
-  // Text is kept apart so "1." can be typed. Only valid numbers apply live;
-  // blur (and reset, via key) shows the applied value again.
+  // text kept apart from the value so "1." can be typed
   const [text, setText] = useState(String(value));
   const n = Number(text.replace(',', '.'));
   const ok = text.trim() !== '' && Number.isFinite(n) && valid(n);

@@ -2,7 +2,6 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { colors, fontSize, radius, spacing } from '@/shared/theme';
 
-// Floating button, bottom-right, positioned by App.
 export function CursorTestButton({ onPress }: { onPress: () => void }) {
   return (
     <Pressable style={styles.button} onPress={onPress}>

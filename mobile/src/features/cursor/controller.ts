@@ -5,9 +5,6 @@ import { gestureConfig } from '@/features/gestures/config';
 import type { GestureEvent } from '@/features/gestures/types';
 import type { MotionSample } from '@/features/motion/types';
 
-// Turns the motion stream into cursor commands. Yaw -> dx, pitch -> dy.
-// Flip up is the calibration gesture and gives { type: 'center' }: it fires
-// once the phone is back face up, so the turn back does not move the cursor.
 export type CursorController = {
   update(
     s: MotionSample,
@@ -22,13 +19,10 @@ type Rates = { yaw: number; pitch: number };
 
 const still: Rates = { yaw: 0, pitch: 0 };
 
-// Smoothing is defined per nominal sample interval and scaled by the real
-// dt, so the lag does not depend on the sample rate. 1 would never move.
+// smoothing is per nominal interval, scaled by the real dt
 const smoothingRefMs = gestureConfig.sensor.updateIntervalMs;
 const maxSmoothing = 0.99;
 
-// Config comes from UI fields: a non-finite number falls back to the
-// default, the rest is clamped to a usable range.
 function sanitize(c: CursorConfig): CursorConfig {
   const num = (v: number, fallback: number, min: number, max = Infinity) =>
     Number.isFinite(v) ? Math.min(Math.max(v, min), max) : fallback;
@@ -40,24 +34,15 @@ function sanitize(c: CursorConfig): CursorConfig {
   };
 }
 
-// Per sample: rates (rates.ts) -> radial deadzone -> trapezoid integration
-// over dt -> px -> exponential smoothing -> sub-pixel remainder.
-// Smoothing eases out the px still owed (pending), so once the phone stops
-// the cursor ends exactly at angle × sensitivity.
-// Not RateIntegrator: smoothing needs dt too, so the same gap rule is
-// applied here once for both axes. A duplicate timestamp is ignored. A
-// restart (first sample, gap > maxGapMs, backward timestamp, unusable
-// sample, freeze, center) integrates nothing and drops pending px, so
-// nothing from before it reaches the cursor.
 export function createCursorController(
   config: CursorConfig = cursorConfig,
 ): CursorController {
   let cfg = sanitize(config);
   let prevT: number | null = null;
   let prevRates: Rates = still;
-  let pendX = 0; // px owed, released by smoothing
+  let pendX = 0;
   let pendY = 0;
-  let restX = 0; // sub-pixel part not emitted yet
+  let restX = 0;
   let restY = 0;
 
   const restart = (t: number | null, rates: Rates) => {
@@ -72,13 +57,14 @@ export function createCursorController(
   return {
     update(s, gestures, busy) {
       const rates = deadzone(cursorRates(s));
+      // on flip up, so turning the phone back does not move the cursor
       if (gestures.some((g) => g.type === 'flip' && g.direction === 'up')) {
         restart(s.t, rates ?? still);
         return [{ type: 'center' }];
       }
       const dt = prevT === null ? NaN : s.t - prevT;
-      if (dt === 0) return []; // duplicate sample
-      const usable = dt > 0 && dt <= gestureConfig.sensor.maxGapMs; // NaN: no
+      if (dt === 0) return [];
+      const usable = dt > 0 && dt <= gestureConfig.sensor.maxGapMs;
       if (!usable || !rates || (busy && cfg.freezeWhenBusy)) {
         restart(s.t, rates ?? still);
         return [];
@@ -89,7 +75,7 @@ export function createCursorController(
       prevT = s.t;
       prevRates = rates;
 
-      // Screen y grows downward, so pitch up is negative dy.
+      // screen y grows down
       pendX += yawDeg * cfg.sensitivity * (cfg.invertX ? -1 : 1);
       pendY -= pitchDeg * cfg.sensitivity * (cfg.invertY ? -1 : 1);
       const release = 1 - cfg.smoothing ** (dt / smoothingRefMs);
@@ -98,7 +84,7 @@ export function createCursorController(
       pendX -= pendX * release;
       pendY -= pendY * release;
       if (!Number.isFinite(restX + restY + pendX + pendY)) {
-        restart(s.t, still); // overflow: never keep a non-finite remainder
+        restart(s.t, still);
         return [];
       }
       const dx = Math.round(restX) || 0; // || 0 turns -0 into 0

@@ -41,7 +41,6 @@ function Button({
   );
 }
 
-// Overlay on top of the current view. Not a route.
 export function CursorTestPanel({ onClose }: { onClose: () => void }) {
   const t = useCursorTest();
   const insets = useSafeAreaInsets();

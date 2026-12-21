@@ -6,7 +6,7 @@ import { colors } from '@/shared/theme';
 
 const BALL = 14;
 
-// Simulated desktop: dark rectangle, white ball = cursor. x, y are 0..1.
+// x, y in 0..1
 export function SimScreen({ x, y }: { x: Animated.Value; y: Animated.Value }) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const translateX = x.interpolate({
