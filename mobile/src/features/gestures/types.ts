@@ -1,19 +1,24 @@
-import type { MotionSample, Pose } from '@/features/motion/types';
+import type { MotionSample } from '@/features/motion/types';
 
-// Elementary gestures only
+export type Pose =
+  | 'faceUp'
+  | 'faceDown'
+  | 'onSideLeft'
+  | 'onSideRight'
+  | 'bottomDown'
+  | 'topDown'
+  | 'between';
+
 export type GestureEvent =
   | { type: 'shake' }
-  | { type: 'flipDown' }
-  | { type: 'flipUp' }
-  | { type: 'rollLeft' }
-  | { type: 'rollRight' }
-  | { type: 'swingLeft' }
-  | { type: 'swingRight' };
+  | { type: 'flip'; direction: 'down' | 'up' }
+  | { type: 'roll'; direction: 'left' | 'right' }
+  | { type: 'swing'; direction: 'left' | 'right' };
 
 export type GestureType = GestureEvent['type'];
 
 export interface GestureRecognizer {
   update(s: MotionSample, pose: Pose): GestureEvent | null;
-  isBusy(): boolean; // true when a gesture may be in progress
+  isBusy(): boolean;
   reset(): void;
 }
