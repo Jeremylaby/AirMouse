@@ -1,7 +1,5 @@
 import type { Trigger } from '@/features/gestures/config';
 
-// 'once' stays disarmed until the recognizer calls rearm() on its own
-// "back to start" condition.
 export class TriggerGate {
   private armed = true;
   private lastT = -Infinity;

@@ -1,6 +1,6 @@
 ---
 name: code-style
-description: AirMouse mobile code style – feature-based folders, where code and tests go, exports, and when to comment. Use when writing code, tests or fixtures in mobile/, or when asked about /code-style.
+description: AirMouse mobile code style – feature-based folders, kebab-case file names, import rules, where code and tests go, exports, and when to comment. Use when writing code, tests or fixtures in mobile/, or when asked about /code-style.
 ---
 
 # AirMouse code style (mobile)
@@ -23,6 +23,20 @@ mobile/src/
 - Don't export in advance. Export a function, type or constant only when another file imports it.
 - Don't add code that nothing in the branch uses, even if it is planned for later. Add it in the PR where it is first used.
   Exception: the shared layer of `parallel-implement` (types, stubs) that the parallel parts use.
+
+## Naming
+
+- File and folder names are kebab-case: `test-panel.tsx`, `use-gesture-test.ts`, `pose-tracker.ts`. Only `__tests__` is an exception.
+- Names in code keep their usual case: `TestPanel`, `useGestureTest`, `PoseTracker`.
+
+ESLint enforces this.
+
+## Imports
+
+- No import cycles.
+- `shared/` never imports from `features/`.
+
+ESLint enforces both.
 
 ## Where code lives
 

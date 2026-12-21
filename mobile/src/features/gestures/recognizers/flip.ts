@@ -9,9 +9,9 @@ import type { MotionSample } from '@/features/motion/types';
 export class FlipRecognizer implements GestureRecognizer {
   private pose: Pose = 'between';
   private since = 0;
-  private handled = false; // current pose stint already processed
-  private face: 'up' | 'down' | null = null; // last confirmed face
-  private leftDown = false; // other real pose seen since last faceDown
+  private handled = false;
+  private face: 'up' | 'down' | null = null;
+  private leftDown = false;
 
   constructor(private readonly config: GestureConfig['flip']) {}
 
@@ -45,7 +45,6 @@ export class FlipRecognizer implements GestureRecognizer {
     this.leftDown = false;
   }
 
-  // Event the current pose stint will emit after its hold time, if any.
   private pendingEvent(): GestureEvent | null {
     if (this.handled) return null;
     if (this.pose === 'faceDown')

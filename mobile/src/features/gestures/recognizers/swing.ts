@@ -1,7 +1,7 @@
 import type { GestureConfig } from '@/features/gestures/config';
-import { RateIntegrator } from '@/features/gestures/recognizers/rateIntegrator';
+import { RateIntegrator } from '@/features/gestures/recognizers/rate-integrator';
 import { swingLeftSign } from '@/features/gestures/signs';
-import { TriggerGate } from '@/features/gestures/recognizers/triggerGate';
+import { TriggerGate } from '@/features/gestures/recognizers/trigger-gate';
 import type {
   GestureEvent,
   GestureRecognizer,
@@ -17,14 +17,12 @@ import {
 
 type State = 'center' | 'outLeft' | 'outRight';
 
-// Events come only from center, so the hand returning to center never emits
-// the opposite swing. Calm recenters against gyro drift (stuckRecenterMs when out).
-// 'once': rearm only after a calm recenter.
+// Events come only from center, so returning to center never emits the opposite swing.
 export class SwingRecognizer implements GestureRecognizer {
   private readonly gate: TriggerGate;
   private state: State = 'center';
-  private angle = 0; // deg from center
-  private peakOut = 0; // deg/s, fastest outward speed of this deflection
+  private angle = 0;
+  private peakOut = 0;
   private readonly integrator: RateIntegrator;
   private calmSince: number | null = null;
 
@@ -62,8 +60,7 @@ export class SwingRecognizer implements GestureRecognizer {
       this.recenter();
       return null;
     }
-    // Peak speed of the current outward motion; moving back resets it, so
-    // a slow drift out and a fast snap back is not a swing.
+    // reset on the way back, so a slow drift out and a fast snap back is not a swing
     if (Math.sign(w) === Math.sign(this.angle))
       this.peakOut = Math.max(this.peakOut, Math.abs(w));
     else this.peakOut = 0;
