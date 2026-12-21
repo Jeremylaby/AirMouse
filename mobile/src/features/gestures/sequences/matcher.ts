@@ -1,12 +1,8 @@
 import type { GestureSequence } from '@/features/gestures/sequences/types';
 import { isSameGesture, type GestureEvent } from '@/features/gestures/types';
 
-// Detects sequences of elementary gestures. Returns the completed
-// sequences; the mapping layer decides what they do (by name).
-// A sequence matches when its gestures are the latest events in order and
-// fit in withinMs (default: config.sequence.defaultWithinMs). Each event is
-// used at most once per sequence, so "three swings" needs three new swings.
-// Sequences with a null step are test-only and never match.
+// Each event is used at most once per sequence, so "three swings" needs three
+// new swings. Sequences with a null step are test-only and never match.
 export class SequenceMatcher {
   private readonly sequences: GestureSequence[];
   private readonly maxLen: number;

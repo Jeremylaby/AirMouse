@@ -5,9 +5,7 @@ import { createGestureEngine } from '@/features/gestures/engine';
 import type { TestRecording } from '@/features/gestures/recording';
 import { gestureLabel, type GestureEvent } from '@/features/gestures/types';
 
-// Replays phone recordings through the engine with the current config
-// (not the recorded one), so tuning is checked against all recordings.
-// Each step must get exactly its expected gesture; null step → nothing.
+// Current config, not the recorded one, so tuning is checked against all recordings.
 const dir = join(__dirname, 'recordings');
 const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
 

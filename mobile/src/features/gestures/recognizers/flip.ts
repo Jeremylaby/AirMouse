@@ -5,13 +5,6 @@ import type {
 } from '@/features/gestures/types';
 import type { MotionSample, Pose } from '@/features/motion/types';
 
-// Flip from the pose stream. Hold times count from when PoseTracker
-// reports the pose (which itself needs pose.holdMs).
-// - flipDown: faceDown held holdDownMs. 'once': only after faceUp, so
-//   holding face down or tremor never re-emits. 'repeat': also after any
-//   other (non-'between') pose.
-// - flipUp: faceUp held holdUpMs after faceDown, once per return.
-// Starting face down (no faceUp before) emits nothing until flipUp.
 export class FlipRecognizer implements GestureRecognizer {
   private pose: Pose = 'between';
   private since = 0;
@@ -40,7 +33,6 @@ export class FlipRecognizer implements GestureRecognizer {
     return event;
   }
 
-  // Busy only while a held face pose will emit once its hold time passes.
   isBusy(): boolean {
     return this.pendingEvent() !== null;
   }

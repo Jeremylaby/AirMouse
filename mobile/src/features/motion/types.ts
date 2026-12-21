@@ -7,18 +7,16 @@ export type MotionSample = {
   rotRate: { alpha: number; beta: number; gamma: number }; // deg/s, raw Expo fields
 };
 
-// Phone pose from the gravity vector (with hysteresis).
-// Six faces of the phone + 'between' when no axis dominates.
 export type Pose =
   | 'faceUp'
-  | 'faceDown' // Z axis
+  | 'faceDown'
   | 'onSideLeft'
-  | 'onSideRight' // X axis
+  | 'onSideRight'
   | 'bottomDown'
-  | 'topDown' // Y axis
+  | 'topDown'
   | 'between';
 
-// Gravity estimated by the OS (formula 1): g = accG - acc.
+// The OS gravity estimate is gyro-aided, so it stays stable during swings, unlike raw accG.
 export function gravity(s: MotionSample): Vec3 {
   return {
     x: s.accG.x - s.acc.x,

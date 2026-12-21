@@ -1,8 +1,6 @@
 import { isSameGesture, type GestureEvent } from '@/features/gestures/types';
 import type { Pose } from '@/features/motion/types';
 
-// Pose-dependent rule, e.g. "while onSideLeft, every swing triggers".
-// The mapping layer assigns actions by id.
 export type PoseRule = {
   id: string;
   poses: Pose[];

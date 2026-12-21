@@ -15,18 +15,13 @@ import {
 type Pending = {
   dir: number;
   angle: number; // whole rotation so far, deg
-  from: Pose; // pose before the rotation
+  from: Pose;
   endT: number | null; // rotation stopped at
 };
 
-// Wrist roll: rotation around the phone long axis (Y). The rate is
-// integrated (formula 5) over the last maxDurationMs; |angle| ≥ minAngleDeg
-// starts a roll. The event is held until the rotation stops (rate below
-// stopSpeed or reversed) and the pose settles (a pose, or settleMs).
-// Dropped as a flip when the rotation goes past maxAngleDeg or ends on the
-// opposite face (faceUp ↔ faceDown).
-// 'once': after an event, the next roll the other way is the return to the
-// start orientation; it is swallowed and rearms.
+// The event waits until the rotation stops and the pose settles, and is
+// dropped as a flip when it goes past maxAngleDeg or ends on the opposite face.
+// 'once': the next roll the other way is the return; it is swallowed and rearms.
 export class RollRecognizer implements GestureRecognizer {
   private readonly gate: TriggerGate;
   private readonly integrator: RateIntegrator;

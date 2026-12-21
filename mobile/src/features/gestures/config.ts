@@ -1,4 +1,3 @@
-// All gesture thresholds and timings. Recognizers get this in the constructor.
 // Start values, to be tuned on devices.
 
 export type Trigger = 'once' | 'repeat';
@@ -44,13 +43,13 @@ export type GestureConfig = {
 
 export const gestureConfig: GestureConfig = {
   sensor: {
-    updateIntervalMs: 10, // 100 Hz
-    maxGapMs: 100, // longer gap between samples: skip rate integration
+    updateIntervalMs: 10,
+    maxGapMs: 100, // longer gap: skip rate integration instead of guessing
   },
   pose: {
-    enterMaxDeg: 45, // enter pose: deviation from axis ≤ 45° (~7 m/s²)
+    enterMaxDeg: 45,
     exitMaxDeg: 60, // exit only at > 60° (~5 m/s²), hysteresis
-    bottomDownEnterMaxDeg: 30, // stricter for bottomDown (~8.5 m/s²)
+    bottomDownEnterMaxDeg: 30, // stricter, so raised pointing is not bottomDown
     holdMs: 200,
   },
   busy: { accel: 8, rotationRate: 400, calmMs: 150 }, // m/s², deg/s
@@ -80,9 +79,9 @@ export const gestureConfig: GestureConfig = {
   swing: {
     trigger: 'repeat',
     minIntervalMs: 0,
-    outDeg: 25, // deflection from center
+    outDeg: 25,
     minSpeed: 150, // deg/s
-    centerDeg: 10, // back to center
+    centerDeg: 10,
     recenterCalmSpeed: 20, // deg/s
     recenterCalmMs: 500,
     stuckRecenterMs: 1500,

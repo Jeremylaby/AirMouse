@@ -9,10 +9,8 @@ const rollRight: GestureEvent = { type: 'roll', direction: 'right' };
 const swingLeft: GestureEvent = { type: 'swing', direction: 'left' };
 const swingRight: GestureEvent = { type: 'swing', direction: 'right' };
 
-// Single source of truth for SequenceMatcher and test mode.
 // Names describe the motion, not the action.
 export const gestureSequences: GestureSequence[] = [
-  // Single gestures
   { name: 'Shake', gestures: [shake] },
   { name: 'Flip screen down', gestures: [flipDown] },
   { name: 'Flip screen up (start screen down)', gestures: [flipUp] },
@@ -22,7 +20,6 @@ export const gestureSequences: GestureSequence[] = [
   { name: 'Swing right (hold phone on its side)', gestures: [swingRight] },
   { name: 'Pointing only', gestures: [null] },
 
-  // Sequences
   { name: 'Flip and back', gestures: [flipDown, flipUp] },
   {
     name: 'Roll left + swing right',

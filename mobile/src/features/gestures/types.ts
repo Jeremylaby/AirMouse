@@ -1,6 +1,5 @@
 import type { MotionSample, Pose } from '@/features/motion/types';
 
-// Elementary gestures only
 export type GestureEvent =
   | { type: 'shake' }
   | { type: 'flip'; direction: 'down' | 'up' }
@@ -19,6 +18,6 @@ export function isSameGesture(a: GestureEvent, b: GestureEvent): boolean {
 
 export interface GestureRecognizer {
   update(s: MotionSample, pose: Pose): GestureEvent | null;
-  isBusy(): boolean; // true when a gesture may be in progress
+  isBusy(): boolean;
   reset(): void;
 }

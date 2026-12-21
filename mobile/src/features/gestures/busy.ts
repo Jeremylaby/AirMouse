@@ -5,8 +5,6 @@ import {
   type MotionSample,
 } from '@/features/motion/types';
 
-// Cursor contract: busy while the phone moves hard (|acc| > accel or
-// |ω| > rotationRate), until calmMs of calm.
 export class BusyTracker {
   private lastActiveT = -Infinity;
   private t = -Infinity;

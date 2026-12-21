@@ -17,16 +17,9 @@ import {
 
 type State = 'center' | 'outLeft' | 'outRight';
 
-// Swing: rotation around vertical (formula 4) integrated from a center
-// (formula 5). Only in onSideLeft / onSideRight; center = direction when
-// the phone entered the pose.
-// - center → |angle| > outDeg after an outward motion faster than minSpeed:
-//   swing, state out.
-// - out → no events; back to center when |angle| < centerDeg. So the hand
-//   returning to center never emits the opposite swing.
-// - Calm (|ω| < recenterCalmSpeed) for recenterCalmMs in center, or
-//   stuckRecenterMs in out: current direction becomes the new center.
-// 'once': after a swing, rearm only after a calm recenter.
+// Events come only from center, so the hand returning to center never emits
+// the opposite swing. Calm recenters against gyro drift (stuckRecenterMs when out).
+// 'once': rearm only after a calm recenter.
 export class SwingRecognizer implements GestureRecognizer {
   private readonly gate: TriggerGate;
   private state: State = 'center';
