@@ -28,8 +28,6 @@ mobile/src/
 - Inside `__tests__/` mirror the feature's subfolders:
   `features/gestures/sequences/matcher.ts` → `features/gestures/__tests__/sequences/matcher.test.ts`.
 - Test data (recordings, JSON) goes in `__tests__/` too, e.g. `__tests__/recordings/`.
-- App code never imports from `__tests__/`.
-- Prefer real device recordings over hand-made synthetic sensor data.
 
 ## Checks
 
