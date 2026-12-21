@@ -33,11 +33,11 @@ export class FlipRecognizer implements GestureRecognizer {
     if (s.t - this.since < (pose === 'faceDown' ? holdDownMs : holdUpMs))
       return null;
 
-    const type = this.pendingEvent();
+    const event = this.pendingEvent();
     this.handled = true;
     this.face = pose === 'faceDown' ? 'down' : 'up';
     if (pose === 'faceDown') this.leftDown = false;
-    return type ? { type } : null;
+    return event;
   }
 
   // Busy only while a held face pose will emit once its hold time passes.
@@ -53,14 +53,15 @@ export class FlipRecognizer implements GestureRecognizer {
   }
 
   // Event the current pose stint will emit after its hold time, if any.
-  private pendingEvent(): GestureEvent['type'] | null {
+  private pendingEvent(): GestureEvent | null {
     if (this.handled) return null;
     if (this.pose === 'faceDown')
       return this.face === 'up' ||
         (this.config.trigger === 'repeat' && this.leftDown)
-        ? 'flipDown'
+        ? { type: 'flip', direction: 'down' }
         : null;
-    if (this.pose === 'faceUp' && this.face === 'down') return 'flipUp';
+    if (this.pose === 'faceUp' && this.face === 'down')
+      return { type: 'flip', direction: 'up' };
     return null;
   }
 }

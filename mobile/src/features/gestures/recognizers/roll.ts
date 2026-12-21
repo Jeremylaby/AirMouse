@@ -112,7 +112,10 @@ export class RollRecognizer implements GestureRecognizer {
     }
     if (!this.gate.fire(t)) return null;
     this.lastDir = p.dir;
-    return { type: p.dir === rollRightSign ? 'rollRight' : 'rollLeft' };
+    return {
+      type: 'roll',
+      direction: p.dir === rollRightSign ? 'right' : 'left',
+    };
   }
 
   private clearWindow(): void {

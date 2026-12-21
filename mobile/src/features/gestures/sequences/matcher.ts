@@ -1,5 +1,5 @@
 import type { GestureSequence } from '@/features/gestures/sequences/types';
-import type { GestureType } from '@/features/gestures/types';
+import { isSameGesture, type GestureEvent } from '@/features/gestures/types';
 
 // Detects sequences of elementary gestures. Returns the completed
 // sequences; the mapping layer decides what they do (by name).
@@ -10,7 +10,7 @@ import type { GestureType } from '@/features/gestures/types';
 export class SequenceMatcher {
   private readonly sequences: GestureSequence[];
   private readonly maxLen: number;
-  private history: { type: GestureType; t: number; n: number }[] = [];
+  private history: { gesture: GestureEvent; t: number; n: number }[] = [];
   private count = 0;
   private usedUntil = new Map<GestureSequence, number>();
 
@@ -22,8 +22,8 @@ export class SequenceMatcher {
     this.maxLen = Math.max(0, ...this.sequences.map((s) => s.gestures.length));
   }
 
-  push(type: GestureType, t: number): GestureSequence[] {
-    this.history.push({ type, t, n: ++this.count });
+  push(gesture: GestureEvent, t: number): GestureSequence[] {
+    this.history.push({ gesture, t, n: ++this.count });
     if (this.history.length > this.maxLen) this.history.shift();
 
     const matched: GestureSequence[] = [];
@@ -31,7 +31,11 @@ export class SequenceMatcher {
       const len = seq.gestures.length;
       const tail = this.history.slice(-len);
       if (tail.length < len) continue;
-      if (tail.some((e, i) => e.type !== seq.gestures[i])) continue;
+      const differs = (e: (typeof tail)[number], i: number) => {
+        const expected = seq.gestures[i];
+        return !expected || !isSameGesture(e.gesture, expected);
+      };
+      if (tail.some(differs)) continue;
       if (t - tail[0].t > (seq.withinMs ?? this.defaultWithinMs)) continue;
       if (tail[0].n <= (this.usedUntil.get(seq) ?? 0)) continue;
       this.usedUntil.set(seq, this.count);

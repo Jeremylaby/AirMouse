@@ -1,4 +1,4 @@
-import type { GestureType } from '@/features/gestures/types';
+import { isSameGesture, type GestureEvent } from '@/features/gestures/types';
 import type { Pose } from '@/features/motion/types';
 
 // Pose-dependent rule, e.g. "while onSideLeft, every swing triggers".
@@ -6,15 +6,17 @@ import type { Pose } from '@/features/motion/types';
 export type PoseRule = {
   id: string;
   poses: Pose[];
-  gestures: GestureType[];
+  gestures: GestureEvent[];
 };
 
 export function matchPoseRules(
   rules: PoseRule[],
   pose: Pose,
-  type: GestureType,
+  gesture: GestureEvent,
 ): PoseRule[] {
   return rules.filter(
-    (r) => r.poses.includes(pose) && r.gestures.includes(type),
+    (r) =>
+      r.poses.includes(pose) &&
+      r.gestures.some((g) => isSameGesture(g, gesture)),
   );
 }
