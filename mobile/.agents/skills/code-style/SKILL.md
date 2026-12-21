@@ -42,7 +42,7 @@ Move it up a level only when a second user appears. Create `shared/` folders onl
 - Test files are named `*.test.ts` / `*.test.tsx` (not `.spec`).
 - They live only in `<feature>/__tests__/`, never next to the code. ESLint fails on a test file anywhere else.
 - Inside `__tests__/` mirror the feature's subfolders:
-  `features/gestures/sequences/matcher.ts` → `features/gestures/__tests__/sequences/matcher.test.ts`.
+  `features/gestures/sequences/definitions.ts` → `features/gestures/__tests__/sequences/definitions.test.ts`.
 - Test data (recordings, JSON) goes in `__tests__/` too, e.g. `__tests__/recordings/`.
 
 ## Comments

@@ -1,6 +1,7 @@
 import type { GestureConfig } from '@/features/gestures/config';
 import { poseAxes } from '@/features/gestures/signs';
-import type { MotionSample, Pose, Vec3 } from '@/features/motion/types';
+import type { Pose } from '@/features/gestures/types';
+import type { MotionSample, Vec3 } from '@/features/motion/types';
 import { gravity, magnitude } from '@/features/motion/physics';
 
 type Face = Exclude<Pose, 'between'>;

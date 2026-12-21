@@ -1,5 +1,5 @@
 import type { GestureConfig } from '@/features/gestures/config';
-import { TriggerGate } from '@/features/gestures/trigger';
+import { TriggerGate } from '@/features/gestures/recognizers/triggerGate';
 import type {
   GestureEvent,
   GestureRecognizer,
