@@ -1,12 +1,7 @@
 import type { GestureConfig } from '@/features/gestures/config';
 import { poseAxes } from '@/features/gestures/signs';
-import {
-  gravity,
-  length,
-  type MotionSample,
-  type Pose,
-  type Vec3,
-} from '@/features/motion/types';
+import type { MotionSample, Pose, Vec3 } from '@/features/motion/types';
+import { gravity, magnitude } from '@/features/motion/physics';
 
 type Face = Exclude<Pose, 'between'>;
 
@@ -22,7 +17,7 @@ export class PoseTracker {
 
   update(s: MotionSample): Pose {
     const g = gravity(s);
-    const mag = length(g);
+    const mag = magnitude(g);
     if (mag === 0) return this.current;
 
     if (this.current !== 'between') {

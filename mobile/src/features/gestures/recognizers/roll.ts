@@ -6,11 +6,8 @@ import type {
   GestureEvent,
   GestureRecognizer,
 } from '@/features/gestures/types';
-import {
-  rotationRate,
-  type MotionSample,
-  type Pose,
-} from '@/features/motion/types';
+import type { MotionSample, Pose } from '@/features/motion/types';
+import { rotationRate } from '@/features/motion/physics';
 
 type Pending = {
   dir: number;

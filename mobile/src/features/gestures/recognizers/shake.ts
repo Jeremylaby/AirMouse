@@ -4,12 +4,8 @@ import type {
   GestureEvent,
   GestureRecognizer,
 } from '@/features/gestures/types';
-import {
-  dot,
-  length,
-  type MotionSample,
-  type Vec3,
-} from '@/features/motion/types';
+import type { MotionSample, Vec3 } from '@/features/motion/types';
+import { dot, magnitude } from '@/features/motion/physics';
 
 // Peaks count when their direction, projected on the first peak, flips,
 // so diagonal shakes work too. 'once': rearm only after cooldownMs without
@@ -27,7 +23,7 @@ export class ShakeRecognizer implements GestureRecognizer {
 
   update(s: MotionSample): GestureEvent | null {
     const { peakAccel, windowMs, minPeaks, cooldownMs } = this.config;
-    const mag = length(s.acc);
+    const mag = magnitude(s.acc);
     const above = mag > peakAccel;
 
     if (!this.gate.isArmed() && s.t - this.lastAboveT >= cooldownMs)

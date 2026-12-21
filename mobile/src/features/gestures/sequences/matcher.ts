@@ -1,5 +1,6 @@
 import type { GestureSequence } from '@/features/gestures/sequences/types';
-import { isSameGesture, type GestureEvent } from '@/features/gestures/types';
+import type { GestureEvent } from '@/features/gestures/types';
+import { isSameGesture } from '@/features/gestures/gestureEvent';
 
 // Each event is used at most once per sequence, so "three swings" needs three
 // new swings. Sequences with a null step are test-only and never match.

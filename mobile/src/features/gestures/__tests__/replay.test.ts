@@ -3,7 +3,8 @@ import { join } from 'path';
 
 import { createGestureEngine } from '@/features/gestures/engine';
 import type { TestRecording } from '@/features/gestures/recording';
-import { gestureLabel, type GestureEvent } from '@/features/gestures/types';
+import type { GestureEvent } from '@/features/gestures/types';
+import { gestureLabel } from '@/features/gestures/gestureEvent';
 
 // Current config, not the recorded one, so tuning is checked against all recordings.
 const dir = join(__dirname, 'recordings');

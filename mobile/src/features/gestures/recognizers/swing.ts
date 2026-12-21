@@ -6,14 +6,13 @@ import type {
   GestureEvent,
   GestureRecognizer,
 } from '@/features/gestures/types';
+import type { MotionSample, Pose } from '@/features/motion/types';
 import {
   dot,
   gravity,
-  length,
+  magnitude,
   rotationRate,
-  type MotionSample,
-  type Pose,
-} from '@/features/motion/types';
+} from '@/features/motion/physics';
 
 type State = 'center' | 'outLeft' | 'outRight';
 
@@ -44,12 +43,12 @@ export class SwingRecognizer implements GestureRecognizer {
     }
     const c = this.config;
     const g = gravity(s);
-    const gMag = length(g);
+    const gMag = magnitude(g);
     const omega = rotationRate(s);
     const w = gMag > 0 ? dot(omega, g) / gMag : 0;
     this.angle += this.integrator.step(s.t, w);
 
-    if (length(omega) >= c.recenterCalmSpeed) this.calmSince = null;
+    if (magnitude(omega) >= c.recenterCalmSpeed) this.calmSince = null;
     else if (this.calmSince === null) this.calmSince = s.t;
     const calmMs = this.calmSince === null ? 0 : s.t - this.calmSince;
 

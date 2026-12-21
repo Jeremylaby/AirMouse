@@ -1,4 +1,5 @@
-import { isSameGesture, type GestureEvent } from '@/features/gestures/types';
+import type { GestureEvent } from '@/features/gestures/types';
+import { isSameGesture } from '@/features/gestures/gestureEvent';
 import type { Pose } from '@/features/motion/types';
 
 export type PoseRule = {
