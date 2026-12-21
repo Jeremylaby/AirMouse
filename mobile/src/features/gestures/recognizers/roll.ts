@@ -20,7 +20,7 @@ type Pending = {
 export class RollRecognizer implements GestureRecognizer {
   private readonly gate: GestureGate;
   private readonly rateToAngle: RateToAngle;
-  private steps: { t: number; d: number; pose: Pose }[] = [];
+  private steps: { t: number; angle: number; pose: Pose }[] = [];
   private angle = 0;
   private pending: Pending | null = null;
   private rotDir = 0;
@@ -36,13 +36,13 @@ export class RollRecognizer implements GestureRecognizer {
 
   update(s: MotionSample, pose: Pose): GestureEvent | null {
     const c = this.config;
-    const w = rotationRate(s).y;
-    const d = this.rateToAngle.step(s.t, w);
+    const rate = rotationRate(s).y;
+    const delta = this.rateToAngle.step(s.t, rate);
 
     if (this.rotDir !== 0) {
-      if (Math.sign(w) === this.rotDir && Math.abs(w) >= c.stopSpeed) {
+      if (Math.sign(rate) === this.rotDir && Math.abs(rate) >= c.stopSpeed) {
         if (this.pending) {
-          this.pending.angle += d;
+          this.pending.angle += delta;
           if (Math.abs(this.pending.angle) > c.maxAngleDeg) this.pending = null; // a flip
         }
         return null;
@@ -52,10 +52,10 @@ export class RollRecognizer implements GestureRecognizer {
       this.pending.endT = s.t;
     }
 
-    this.steps.push({ t: s.t, d, pose });
-    this.angle += d;
+    this.steps.push({ t: s.t, angle: delta, pose });
+    this.angle += delta;
     while (s.t - this.steps[0].t > c.maxDurationMs)
-      this.angle -= this.steps.shift()!.d;
+      this.angle -= this.steps.shift()!.angle;
     const started = Math.abs(this.angle) >= c.minAngleDeg;
 
     let event: GestureEvent | null = null;

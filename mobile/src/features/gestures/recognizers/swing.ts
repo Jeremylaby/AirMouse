@@ -44,8 +44,8 @@ export class SwingRecognizer implements GestureRecognizer {
     const g = gravity(s);
     const gMag = magnitude(g);
     const omega = rotationRate(s);
-    const w = gMag > 0 ? dot(omega, g) / gMag : 0;
-    this.angle += this.rateToAngle.step(s.t, w);
+    const rate = gMag > 0 ? dot(omega, g) / gMag : 0;
+    this.angle += this.rateToAngle.step(s.t, rate);
 
     if (magnitude(omega) >= c.recenterCalmSpeed) this.calmSince = null;
     else if (this.calmSince === null) this.calmSince = s.t;
@@ -61,8 +61,8 @@ export class SwingRecognizer implements GestureRecognizer {
       return null;
     }
     // reset on the way back, so a slow drift out and a fast snap back is not a swing
-    if (Math.sign(w) === Math.sign(this.angle))
-      this.peakOut = Math.max(this.peakOut, Math.abs(w));
+    if (Math.sign(rate) === Math.sign(this.angle))
+      this.peakOut = Math.max(this.peakOut, Math.abs(rate));
     else this.peakOut = 0;
     if (Math.abs(this.angle) <= c.outDeg || this.peakOut <= c.minSpeed)
       return null;

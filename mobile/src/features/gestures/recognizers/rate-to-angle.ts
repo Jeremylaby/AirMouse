@@ -1,15 +1,15 @@
 export class RateToAngle {
-  private prev: { t: number; w: number } | null = null;
+  private prev: { t: number; rate: number } | null = null;
 
   constructor(private readonly maxGapMs: number) {}
 
-  step(t: number, w: number): number {
+  step(t: number, rate: number): number {
     const prev = this.prev;
-    this.prev = { t, w };
+    this.prev = { t, rate };
     if (prev === null) return 0;
     const dt = t - prev.t;
     if (dt <= 0 || dt > this.maxGapMs) return 0;
-    return ((w + prev.w) / 2) * (dt / 1000);
+    return ((rate + prev.rate) / 2) * (dt / 1000);
   }
 
   reset(): void {
