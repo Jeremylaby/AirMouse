@@ -1,6 +1,6 @@
 ---
 name: code-style
-description: AirMouse mobile code style – feature-based folders, kebab-case file names, import rules, where code and tests go, exports, and when to comment. Use when writing code, tests or fixtures in mobile/, or when asked about /code-style.
+description: AirMouse mobile code style – feature-based folders, kebab-case file names, component files, import rules, where code and tests go, exports, and when to comment. Use when writing code, tests or fixtures in mobile/, or when asked about /code-style.
 ---
 
 # AirMouse code style (mobile)
@@ -50,6 +50,15 @@ Put a function, hook or component as close as possible to where it is used:
 `types.ts` contains only types. Functions and constants go in their own files.
 
 Move it up a level only when a second user appears. Create `shared/` folders only when something goes in them.
+
+## Components
+
+- One component per file, exported, named like the file (`test-panel.tsx` → `TestPanel`).
+- Small helper components may stay in the same file when they only render markup, e.g. a label row whose styling repeats with different text. They are not exported, use no hooks (no state, no effects) and have no logic.
+- A helper that grows (over 25 lines), needs state or logic, or is used by another file goes to its own file.
+- Non-component logic (I/O, calculations) does not live in a component file: put it in a hook or its own file.
+
+ESLint enforces one exported component, no hooks in helpers and the 25-line limit (`eslint-rules/components.js`).
 
 ## Tests
 
