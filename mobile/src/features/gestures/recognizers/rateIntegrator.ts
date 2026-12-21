@@ -1,11 +1,8 @@
-// A duplicate/backward timestamp or a gap > maxGapMs restarts from the current
-// sample instead of integrating across it.
 export class RateIntegrator {
   private prev: { t: number; w: number } | null = null;
 
   constructor(private readonly maxGapMs: number) {}
 
-  // deg since the previous sample
   step(t: number, w: number): number {
     const prev = this.prev;
     this.prev = { t, w };

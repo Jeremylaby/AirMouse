@@ -6,7 +6,6 @@ import type { TestRecording } from '@/features/gestures/recording';
 import type { GestureEvent } from '@/features/gestures/types';
 import { gestureLabel } from '@/features/gestures/gestureEvent';
 
-// Current config, not the recorded one, so tuning is checked against all recordings.
 const dir = join(__dirname, 'recordings');
 const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
 
@@ -22,8 +21,7 @@ else
     for (const s of rec.samples)
       for (const e of engine.update(s)) events.push({ gesture: e, t: s.t });
 
-    // A step is (startT, endT]: test mode ends a step on the sample of its
-    // passing gesture, and a tap belongs to the step it ends.
+    // (startT, endT]: a step ends on the sample of its passing gesture
     test.each(rec.steps)('step $index: $expected', (step) => {
       const got = events
         .filter((e) => e.t > step.startT && e.t <= step.endT)

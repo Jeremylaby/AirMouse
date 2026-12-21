@@ -1,5 +1,3 @@
-// Start values, to be tuned on devices.
-
 export type Trigger = 'once' | 'repeat';
 
 export type GestureConfig = {
@@ -43,12 +41,12 @@ export type GestureConfig = {
 export const gestureConfig: GestureConfig = {
   sensor: {
     updateIntervalMs: 10,
-    maxGapMs: 100, // longer gap: skip rate integration instead of guessing
+    maxGapMs: 100,
   },
   pose: {
     enterMaxDeg: 45,
-    exitMaxDeg: 60, // exit only at > 60° (~5 m/s²), hysteresis
-    bottomDownEnterMaxDeg: 30, // stricter, so raised pointing is not bottomDown
+    exitMaxDeg: 60,
+    bottomDownEnterMaxDeg: 30,
     holdMs: 200,
   },
   busy: { accel: 8, rotationRate: 400, calmMs: 150 }, // m/s², deg/s
@@ -61,8 +59,7 @@ export const gestureConfig: GestureConfig = {
   },
   flip: {
     trigger: 'once',
-    // Counted after PoseTracker reports the pose, so the total hold is
-    // pose.holdMs + holdDownMs (600 ms). Same for holdUpMs.
+    // added to pose.holdMs
     holdDownMs: 400,
     holdUpMs: 300,
   },
@@ -71,9 +68,9 @@ export const gestureConfig: GestureConfig = {
     minIntervalMs: 0,
     minAngleDeg: 60,
     maxDurationMs: 500,
-    maxAngleDeg: 135, // more in one rotation is a flip, not a roll
-    stopSpeed: 20, // deg/s, below this the rotation has stopped
-    settleMs: 300, // after the rotation, wait this long for a pose
+    maxAngleDeg: 135, // more is a flip
+    stopSpeed: 20, // deg/s
+    settleMs: 300,
   },
   swing: {
     trigger: 'repeat',

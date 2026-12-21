@@ -12,18 +12,18 @@ import { rotationRate } from '@/features/motion/physics';
 
 type Pending = {
   dir: number;
-  angle: number; // whole rotation so far, deg
+  angle: number;
   from: Pose;
-  endT: number | null; // rotation stopped at
+  endT: number | null;
 };
 
 export class RollRecognizer implements GestureRecognizer {
   private readonly gate: TriggerGate;
   private readonly integrator: RateIntegrator;
   private steps: { t: number; d: number; pose: Pose }[] = [];
-  private angle = 0; // window sum
+  private angle = 0;
   private pending: Pending | null = null;
-  private rotDir = 0; // detected rotation still going, until it stops
+  private rotDir = 0;
   private lastDir = 0;
 
   constructor(

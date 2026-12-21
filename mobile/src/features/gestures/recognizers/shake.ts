@@ -9,8 +9,8 @@ import { dot, magnitude } from '@/features/motion/physics';
 
 export class ShakeRecognizer implements GestureRecognizer {
   private readonly gate: TriggerGate;
-  private peaks: number[] = []; // t of counted peaks
-  private dir: Vec3 | null = null; // first peak direction
+  private peaks: number[] = [];
+  private dir: Vec3 | null = null;
   private lastSign = 0;
   private lastAboveT = -Infinity;
 
