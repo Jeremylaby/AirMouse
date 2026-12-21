@@ -8,7 +8,7 @@ import type { GestureType } from '@/features/gestures/types';
 // Replays phone recordings through the engine with the current config
 // (not the recorded one), so tuning is checked against all recordings.
 // Each step must get exactly its expected gesture; null step → nothing.
-const dir = join(__dirname, '__fixtures__', 'recordings');
+const dir = join(__dirname, 'recordings');
 const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
 
 // .each rejects an empty table.
