@@ -7,10 +7,10 @@ import { gestureConfig } from '@/features/gestures/config';
 import { createGestureEngine } from '@/features/gestures/engine';
 import type { StepRecord, TestRecording } from '@/features/gestures/recording';
 import type { GestureSequence } from '@/features/gestures/sequences/types';
-import type { GestureEvent } from '@/features/gestures/types';
+import type { GestureEvent, Pose } from '@/features/gestures/types';
 import { isSameGesture } from '@/features/gestures/gestureEvent';
 import { subscribeMotion } from '@/features/motion/deviceMotion';
-import type { MotionSample, Pose } from '@/features/motion/types';
+import type { MotionSample } from '@/features/motion/types';
 
 const PREVIEW_INTERVAL_MS = 100;
 
