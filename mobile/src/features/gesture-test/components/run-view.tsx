@@ -2,16 +2,9 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/features/gesture-test/components/button';
 import type { Run } from '@/features/gesture-test/use-gesture-test';
-import { gestureLabel, isSameGesture } from '@/features/gestures/gesture-event';
+import { gestureLabel } from '@/features/gestures/gesture-event';
 import type { GestureEvent } from '@/features/gestures/types';
 import { colors, fontSize, spacing } from '@/shared/theme';
-
-function extraGestures(
-  expected: GestureEvent | null,
-  received: GestureEvent[],
-) {
-  return received.filter((g) => !expected || !isSameGesture(g, expected));
-}
 
 const name = (g: GestureEvent | null) =>
   g ? gestureLabel(g) : 'nothing (pointing only)';
@@ -38,8 +31,7 @@ export function RunView({
           {ok} of {total} steps passed
         </Text>
         {run.results.map((r, i) => {
-          const extra = extraGestures(r.expected, r.received);
-          const warn = r.passed && extra.length > 0;
+          const warn = r.passed && r.extra.length > 0;
           return (
             <Text
               key={i}
@@ -47,7 +39,7 @@ export function RunView({
             >
               {r.passed ? '✓' : '✗'} {i + 1}. {name(r.expected)}
               {warn
-                ? ` with extra: ${labels(extra)} (fails replay)`
+                ? ` with extra: ${labels(r.extra)} (fails replay)`
                 : r.received.length > 0
                   ? ` (got: ${labels(r.received)})`
                   : ''}
@@ -60,7 +52,7 @@ export function RunView({
   }
 
   const expected = sequence.gestures[step];
-  const wrong = extraGestures(expected, run.received);
+  const wrong = run.extra;
 
   return (
     <View style={styles.section}>
