@@ -4,8 +4,6 @@ import { Alert } from 'react-native';
 
 import type { TestRecording } from '@/features/gestures/recording';
 
-// Writes the recording to a JSON file in cache and opens the share sheet.
-// Errors are shown in an alert.
 export async function exportRecording(rec: TestRecording) {
   try {
     if (!(await Sharing.isAvailableAsync())) {

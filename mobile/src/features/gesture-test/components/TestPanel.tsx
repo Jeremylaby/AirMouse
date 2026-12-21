@@ -126,7 +126,6 @@ function RunView({
   );
 }
 
-// Overlay on top of the current view. Not a route.
 export function TestPanel({ onClose }: { onClose: () => void }) {
   const t = useGestureTest();
   const [exported, setExported] = useState<TestRecording | null>(null);

@@ -9,7 +9,6 @@ import { colors, fontSize, spacing } from '@/shared/theme';
 const fmt = (n: number) => n.toFixed(2);
 const vec = (v: Vec3) => `${fmt(v.x)}  ${fmt(v.y)}  ${fmt(v.z)}`;
 
-// Pose, last gesture and raw DeviceMotion fields (plan step 0.1).
 export function LivePreview({ preview }: { preview: Preview }) {
   const { sample, raw } = preview;
   return (
