@@ -4,7 +4,7 @@ import { join } from 'path';
 import { createGestureEngine } from '@/features/gestures/engine';
 import type { TestRecording } from '@/features/gestures/recording';
 import type { GestureEvent } from '@/features/gestures/types';
-import { gestureLabel } from '@/features/gestures/gestureEvent';
+import { gestureLabel } from '@/features/gestures/gesture-event';
 
 const dir = join(__dirname, 'recordings');
 const files = readdirSync(dir).filter((f) => f.endsWith('.json'));

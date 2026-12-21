@@ -1,6 +1,6 @@
-import { BusyTracker } from '@/features/gestures/trackers/busyTracker';
+import { BusyTracker } from '@/features/gestures/trackers/busy-tracker';
 import { gestureConfig, type GestureConfig } from '@/features/gestures/config';
-import { PoseTracker } from '@/features/gestures/trackers/poseTracker';
+import { PoseTracker } from '@/features/gestures/trackers/pose-tracker';
 import { FlipRecognizer } from '@/features/gestures/recognizers/flip';
 import { RollRecognizer } from '@/features/gestures/recognizers/roll';
 import { ShakeRecognizer } from '@/features/gestures/recognizers/shake';

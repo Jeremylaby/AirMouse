@@ -1,7 +1,7 @@
 import type { GestureConfig } from '@/features/gestures/config';
-import { RateIntegrator } from '@/features/gestures/recognizers/rateIntegrator';
+import { RateIntegrator } from '@/features/gestures/recognizers/rate-integrator';
 import { rollRightSign } from '@/features/gestures/signs';
-import { TriggerGate } from '@/features/gestures/recognizers/triggerGate';
+import { TriggerGate } from '@/features/gestures/recognizers/trigger-gate';
 import type {
   GestureEvent,
   GestureRecognizer,
