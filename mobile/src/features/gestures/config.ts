@@ -1,7 +1,7 @@
 // All gesture thresholds and timings. Recognizers get this in the constructor.
 // Start values, to be tuned on devices.
 
-export type Trigger = 'once' | 'repeat';
+export type GestureTrigger = 'once' | 'repeat';
 
 export type GestureConfig = {
   sensor: { updateIntervalMs: number };
@@ -13,21 +13,21 @@ export type GestureConfig = {
   };
   busy: { accel: number; rotationRate: number; calmMs: number };
   shake: {
-    trigger: Trigger;
+    trigger: GestureTrigger;
     peakAccel: number;
     minPeaks: number;
     windowMs: number;
     cooldownMs: number;
   };
-  flip: { trigger: Trigger; holdDownMs: number; holdUpMs: number };
+  flip: { trigger: GestureTrigger; holdDownMs: number; holdUpMs: number };
   roll: {
-    trigger: Trigger;
+    trigger: GestureTrigger;
     minIntervalMs: number;
     minAngleDeg: number;
     maxDurationMs: number;
   };
   swing: {
-    trigger: Trigger;
+    trigger: GestureTrigger;
     minIntervalMs: number;
     outDeg: number;
     minSpeed: number;
