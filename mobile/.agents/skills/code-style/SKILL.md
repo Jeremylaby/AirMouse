@@ -1,6 +1,6 @@
 ---
 name: code-style
-description: AirMouse mobile code style – feature-based folders, kebab-case file names, component files, import rules, where code and tests go, exports, and when to comment. Use when writing code, tests or fixtures in mobile/, or when asked about /code-style.
+description: AirMouse mobile code style – feature-based folders, kebab-case file names, component files, styling, import rules, where code and tests go, exports, and when to comment. Use when writing code, tests or fixtures in mobile/, or when asked about /code-style.
 ---
 
 # AirMouse code style (mobile)
@@ -55,6 +55,12 @@ Move it up a level only when a second user appears. Create `shared/` folders onl
 - Small helper components may stay in the same file only when they render markup. They are not exported, use no hooks (no state, no effects) and have no logic.
 - A helper that grows past 25 lines, needs state or logic, or is used by another file goes to its own file.
 - Non-component logic (I/O, calculations) does not live in a component file. It goes in a hook or its own file.
+
+## Styling
+
+- Style that depends on state or a result uses a named variant. The variant is computed outside the component (hook or logic file), the component maps it to a style.
+- Map variants to styles with an object keyed by variant whose values reference styles by name, so lint sees them as used.
+- No nested ternaries in `style`. A single condition between two styles is fine.
 
 ## Tests
 
