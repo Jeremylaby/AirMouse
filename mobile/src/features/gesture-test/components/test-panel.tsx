@@ -9,8 +9,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/features/gesture-test/components/button';
-import { LivePreview } from '@/features/gesture-test/components/live-preview';
+import { Button } from '@/shared/components/button';
+import { LivePreview } from '@/features/gestures/components/live-preview';
 import { RunResult } from '@/features/gesture-test/components/run-result';
 import { RunStep } from '@/features/gesture-test/components/run-step';
 import { Section } from '@/features/gesture-test/components/section';
