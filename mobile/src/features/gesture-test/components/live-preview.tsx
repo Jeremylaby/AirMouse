@@ -5,7 +5,7 @@ import type { Preview } from '@/features/gesture-test/use-gesture-test';
 import { gestureLabel } from '@/features/gestures/gesture-event';
 import { gravity } from '@/features/motion/physics';
 import type { Vec3 } from '@/features/motion/types';
-import { colors, fontSize, spacing } from '@/shared/theme';
+import { colors, fontSize, fontWeight, spacing } from '@/shared/theme';
 
 const PREVIEW_INTERVAL_MS = 100;
 
@@ -58,7 +58,11 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     backgroundColor: colors.surface,
   },
-  main: { fontSize: fontSize.md, fontWeight: '600', color: colors.text },
+  main: {
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+    color: colors.text,
+  },
   mono: {
     fontSize: fontSize.sm,
     fontVariant: ['tabular-nums'],

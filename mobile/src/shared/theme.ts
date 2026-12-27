@@ -33,6 +33,11 @@ export const fontSize = {
   xl: 28,
 } as const;
 
-export const theme = { colors, spacing, radius, fontSize } as const;
+export const fontWeight = {
+  semibold: '600',
+  bold: '700',
+} as const;
+
+export const theme = { colors, spacing, radius, fontSize, fontWeight } as const;
 
 export type Theme = typeof theme;

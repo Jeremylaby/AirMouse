@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors, fontSize, radius, spacing } from '@/shared/theme';
+import { colors, fontSize, fontWeight, radius, spacing } from '@/shared/theme';
 
 export function Button({
   label,
@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
   buttonDisabled: { backgroundColor: colors.disabled },
   buttonLabel: {
     fontSize: fontSize.md,
-    fontWeight: '600',
+    fontWeight: fontWeight.semibold,
     color: colors.onAccent,
   },
   secondaryLabel: { color: colors.accent },
