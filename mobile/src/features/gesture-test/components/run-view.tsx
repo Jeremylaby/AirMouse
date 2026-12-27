@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/features/gesture-test/components/button';
-import type { Run } from '@/features/gesture-test/use-gesture-test';
+import { expectedGesture, type Run } from '@/features/gesture-test/run';
 import { gestureLabel } from '@/features/gestures/gesture-event';
 import type { GestureEvent } from '@/features/gestures/types';
 import { colors, fontSize, spacing } from '@/shared/theme';
@@ -51,7 +51,7 @@ export function RunView({
     );
   }
 
-  const expected = sequence.gestures[step];
+  const expected = expectedGesture(run);
   const wrong = run.extra;
 
   return (
