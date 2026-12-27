@@ -12,13 +12,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/features/gesture-test/components/button';
 import { LivePreview } from '@/features/gesture-test/components/live-preview';
-import { RunView } from '@/features/gesture-test/components/run-view';
+import { RunResult } from '@/features/gesture-test/components/run-result';
+import { RunStep } from '@/features/gesture-test/components/run-step';
+import { Section } from '@/features/gesture-test/components/section';
 import { exportRecording } from '@/features/gesture-test/export-recording';
 import { useGestureTest } from '@/features/gesture-test/use-gesture-test';
 import type { TestRecording } from '@/features/gestures/recording';
 import { gestureSequences } from '@/features/gestures/sequences/definitions';
 import { gestureLabel } from '@/features/gestures/gesture-event';
-import { colors, fontSize, radius, spacing } from '@/shared/theme';
+import { colors, fontSize, fontWeight, radius, spacing } from '@/shared/theme';
 
 export function TestPanel({ onClose }: { onClose: () => void }) {
   const t = useGestureTest();
@@ -53,7 +55,7 @@ export function TestPanel({ onClose }: { onClose: () => void }) {
       </View>
       <LivePreview read={t.readPreview} />
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.section}>
+        <Section>
           <Button
             label={t.recording ? 'Stop recording' : 'Record'}
             onPress={t.toggleRecording}
@@ -74,12 +76,13 @@ export function TestPanel({ onClose }: { onClose: () => void }) {
               secondary
             />
           )}
-        </View>
-        {t.run ? (
-          <RunView run={t.run} onNext={t.next} onExit={t.exitRun} />
+        </Section>
+        {t.run?.finished ? (
+          <RunResult run={t.run} onExit={t.exitRun} />
+        ) : t.run ? (
+          <RunStep run={t.run} onNext={t.next} onExit={t.exitRun} />
         ) : (
-          <View style={styles.section}>
-            <Text style={styles.title}>Sequences</Text>
+          <Section title="Sequences">
             {gestureSequences.map((s) => (
               <Pressable
                 key={s.name}
@@ -94,7 +97,7 @@ export function TestPanel({ onClose }: { onClose: () => void }) {
                 </Text>
               </Pressable>
             ))}
-          </View>
+          </Section>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -114,13 +117,16 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   scroll: { padding: spacing.md, gap: spacing.md },
-  section: { gap: spacing.sm },
   item: {
     padding: spacing.sm,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
   },
-  title: { fontSize: fontSize.lg, fontWeight: '600', color: colors.text },
+  title: {
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.semibold,
+    color: colors.text,
+  },
   text: { fontSize: fontSize.md, color: colors.text },
   hint: { fontSize: fontSize.sm, color: colors.textMuted },
 });

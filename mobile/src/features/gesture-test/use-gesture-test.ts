@@ -67,7 +67,7 @@ export function useGestureTest() {
 
   const finishStep = useCallback(
     (r: Run, endT: number) => {
-      recorder.endStep(r.step, expectedGesture(r), endT);
+      recorder.endStep(r.stepIndex, expectedGesture(r), endT);
       const nextRun = completeStep(r);
       setRun(nextRun);
       if (nextRun.finished && recorder.isActive()) stopRecording();

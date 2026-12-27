@@ -36,7 +36,7 @@ test('completing steps advances and finishes after the last one', () => {
 
   const second = completeStep(applyGesture(run, shake));
   expect(second).toMatchObject({
-    step: 1,
+    stepIndex: 1,
     received: [],
     extra: [],
     passed: false,

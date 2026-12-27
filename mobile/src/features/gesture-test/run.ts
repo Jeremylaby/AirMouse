@@ -1,4 +1,4 @@
-import { isSameGesture } from '@/features/gestures/gesture-event';
+import { gestureLabel, isSameGesture } from '@/features/gestures/gesture-event';
 import type { GestureSequence } from '@/features/gestures/sequences/types';
 import type { GestureEvent } from '@/features/gestures/types';
 
@@ -11,7 +11,7 @@ type StepResult = {
 
 export type Run = {
   sequence: GestureSequence;
-  step: number;
+  stepIndex: number;
   received: GestureEvent[];
   extra: GestureEvent[];
   passed: boolean;
@@ -32,14 +32,37 @@ function extraGestures(
   return received.filter((g) => !expected || !isSameGesture(g, expected));
 }
 
+export function gestureName(g: GestureEvent | null) {
+  return g ? gestureLabel(g) : 'nothing (pointing only)';
+}
+
+export function gestureList(gs: GestureEvent[]) {
+  return gs.map(gestureLabel).join(', ');
+}
+
+export type StepSummary = { status: 'ok' | 'warn' | 'error'; text: string };
+
+export function stepSummary(result: StepResult, index: number): StepSummary {
+  const warn = result.passed && result.extra.length > 0;
+  const detail = warn
+    ? ` with extra: ${gestureList(result.extra)} (fails replay)`
+    : result.received.length > 0
+      ? ` (got: ${gestureList(result.received)})`
+      : '';
+  return {
+    status: !result.passed ? 'error' : warn ? 'warn' : 'ok',
+    text: `${result.passed ? '✓' : '✗'} ${index + 1}. ${gestureName(result.expected)}${detail}`,
+  };
+}
+
 export function expectedGesture(run: Run) {
-  return run.sequence.gestures[run.step];
+  return run.sequence.gestures[run.stepIndex];
 }
 
 export function newRun(sequence: GestureSequence): Run {
   return {
     sequence,
-    step: 0,
+    stepIndex: 0,
     received: [],
     extra: [],
     passed: false,
@@ -59,8 +82,24 @@ export function applyGesture(run: Run, gesture: GestureEvent): Run {
   };
 }
 
+export function stepCount(run: Run) {
+  return run.sequence.gestures.length;
+}
+
+export function stepNumber(run: Run) {
+  return run.stepIndex + 1;
+}
+
+export function isLastStep(run: Run) {
+  return run.stepIndex === stepCount(run) - 1;
+}
+
+export function expectsNoGesture(run: Run) {
+  return expectedGesture(run) === null;
+}
+
 export function isRecognized(run: Run) {
-  return expectedGesture(run) !== null && run.passed;
+  return !expectsNoGesture(run) && run.passed;
 }
 
 export function completeStep(run: Run): Run {
@@ -75,12 +114,12 @@ export function completeStep(run: Run): Run {
       passed,
     },
   ];
-  if (run.step + 1 >= run.sequence.gestures.length) {
+  if (isLastStep(run)) {
     return { ...run, passed, results, finished: true };
   }
   return {
     ...run,
-    step: run.step + 1,
+    stepIndex: run.stepIndex + 1,
     received: [],
     extra: [],
     passed: false,
