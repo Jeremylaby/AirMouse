@@ -43,6 +43,7 @@ ESLint enforces both.
 Put a function, hook or component as close as possible to where it is used:
 
 - Used by one file only → keep it inside that file, not exported.
+  Exception: a class with its own state may have its own file even with one user.
 - Used by several files in one feature → its own file in `features/<feature>/`.
 - Used by several features → its own file in the matching `shared/` folder (`components/`, `hooks/`, or a file named after what it does). No `utils/` catch-all.
 
