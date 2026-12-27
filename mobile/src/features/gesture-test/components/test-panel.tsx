@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   BackHandler,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -15,18 +14,33 @@ import { LivePreview } from '@/features/gesture-test/components/live-preview';
 import { RunResult } from '@/features/gesture-test/components/run-result';
 import { RunStep } from '@/features/gesture-test/components/run-step';
 import { Section } from '@/features/gesture-test/components/section';
+import { SequenceList } from '@/features/gesture-test/components/sequence-list';
 import { exportRecording } from '@/features/gesture-test/export-recording';
 import { useGestureTest } from '@/features/gesture-test/use-gesture-test';
 import type { TestRecording } from '@/features/gestures/recording';
-import { gestureSequences } from '@/features/gestures/sequences/definitions';
-import { gestureLabel } from '@/features/gestures/gesture-event';
-import { colors, fontSize, fontWeight, radius, spacing } from '@/shared/theme';
+import { colors, fontSize, fontWeight, spacing } from '@/shared/theme';
 
 export function TestPanel({ onClose }: { onClose: () => void }) {
-  const t = useGestureTest();
+  const {
+    readPreview,
+    run,
+    recording,
+    recorded,
+    start,
+    next,
+    exitRun,
+    toggleRecording,
+  } = useGestureTest();
   const [exported, setExported] = useState<TestRecording | null>(null);
-  const unsaved =
-    t.recording || (t.recorded !== null && t.recorded !== exported);
+  const [exporting, setExporting] = useState(false);
+  const unsaved = recording || (recorded !== null && recorded !== exported);
+
+  const exportRecorded = async () => {
+    if (!recorded || exporting) return;
+    setExporting(true);
+    if (await exportRecording(recorded)) setExported(recorded);
+    setExporting(false);
+  };
 
   const requestClose = useCallback(() => {
     if (!unsaved) {
@@ -53,51 +67,38 @@ export function TestPanel({ onClose }: { onClose: () => void }) {
         <Text style={styles.title}>Test mode</Text>
         <Button label="Close" onPress={requestClose} secondary />
       </View>
-      <LivePreview read={t.readPreview} />
+      <LivePreview read={readPreview} />
       <ScrollView contentContainerStyle={styles.scroll}>
         <Section>
           <Button
-            label={t.recording ? 'Stop recording' : 'Record'}
-            onPress={t.toggleRecording}
-            secondary={!t.recording}
+            label={recording ? 'Stop recording' : 'Record'}
+            onPress={toggleRecording}
+            secondary={!recording}
           />
           <Text style={styles.hint}>
-            {t.recording
+            {recording
               ? 'Recording. Start a sequence or just move the phone, then stop.'
               : 'Record raw samples, or a whole sequence run, to JSON.'}
           </Text>
-          {t.recorded && !t.recording && (
+          {recorded && !recording && (
             <Button
-              label={`Export ${t.recorded.sequence} (${t.recorded.samples.length} samples)`}
-              onPress={() => {
-                const rec = t.recorded!;
-                void exportRecording(rec).then((ok) => ok && setExported(rec));
-              }}
+              label={
+                exporting
+                  ? 'Exporting…'
+                  : `Export ${recorded.sequence} (${recorded.samples.length} samples)`
+              }
+              onPress={exportRecorded}
+              disabled={exporting}
               secondary
             />
           )}
         </Section>
-        {t.run?.finished ? (
-          <RunResult run={t.run} onExit={t.exitRun} />
-        ) : t.run ? (
-          <RunStep run={t.run} onNext={t.next} onExit={t.exitRun} />
+        {run?.finished ? (
+          <RunResult run={run} onExit={exitRun} />
+        ) : run ? (
+          <RunStep run={run} onNext={next} onExit={exitRun} />
         ) : (
-          <Section title="Sequences">
-            {gestureSequences.map((s) => (
-              <Pressable
-                key={s.name}
-                style={styles.item}
-                onPress={() => t.start(s)}
-              >
-                <Text style={styles.text}>{s.name}</Text>
-                <Text style={styles.hint}>
-                  {s.gestures
-                    .map((g) => (g ? gestureLabel(g) : 'nothing'))
-                    .join(' → ')}
-                </Text>
-              </Pressable>
-            ))}
-          </Section>
+          <SequenceList onSelect={start} />
         )}
       </ScrollView>
     </SafeAreaView>
@@ -117,16 +118,10 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   scroll: { padding: spacing.md, gap: spacing.md },
-  item: {
-    padding: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-  },
   title: {
     fontSize: fontSize.lg,
     fontWeight: fontWeight.semibold,
     color: colors.text,
   },
-  text: { fontSize: fontSize.md, color: colors.text },
   hint: { fontSize: fontSize.sm, color: colors.textMuted },
 });

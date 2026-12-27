@@ -9,9 +9,9 @@ import {
   stepCount,
   stepNumber,
   gestureList,
-  gestureName,
   type Run,
 } from '@/features/gesture-test/run';
+import { stepLabel } from '@/features/gesture-test/step-label';
 import { colors, fontSize, fontWeight } from '@/shared/theme';
 
 export function RunStep({
@@ -31,7 +31,7 @@ export function RunStep({
       <Text style={styles.text}>
         Step {stepNumber(run)} of {stepCount(run)}
       </Text>
-      <Text style={styles.gesture}>{gestureName(expected)}</Text>
+      <Text style={styles.gesture}>{stepLabel(expected)}</Text>
       {!noGesture && (
         <Text style={styles.text}>Moves on by itself when recognized</Text>
       )}

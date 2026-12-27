@@ -1,3 +1,4 @@
+import { stepLabel } from '@/features/gesture-test/step-label';
 import { gestureLabel, isSameGesture } from '@/features/gestures/gesture-event';
 import type { GestureSequence } from '@/features/gestures/sequences/types';
 import type { GestureEvent } from '@/features/gestures/types';
@@ -32,8 +33,8 @@ function extraGestures(
   return received.filter((g) => !expected || !isSameGesture(g, expected));
 }
 
-export function gestureName(g: GestureEvent | null) {
-  return g ? gestureLabel(g) : 'nothing (pointing only)';
+export function sequenceSteps(sequence: GestureSequence) {
+  return sequence.gestures.map(stepLabel).join(' → ');
 }
 
 export function gestureList(gs: GestureEvent[]) {
@@ -51,7 +52,7 @@ export function stepSummary(result: StepResult, index: number): StepSummary {
       : '';
   return {
     status: !result.passed ? 'error' : warn ? 'warn' : 'ok',
-    text: `${result.passed ? '✓' : '✗'} ${index + 1}. ${gestureName(result.expected)}${detail}`,
+    text: `${result.passed ? '✓' : '✗'} ${index + 1}. ${stepLabel(result.expected)}${detail}`,
   };
 }
 
