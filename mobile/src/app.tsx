@@ -20,8 +20,11 @@ export default function App() {
         {panel === 'cursor' && <CursorTestPanel onClose={close} />}
         {panel === null && (
           <View style={styles.buttons}>
-            <FloatingButton label="Test 2" onPress={() => setPanel('cursor')} />
-            <FloatingButton label="Test" onPress={() => setPanel('gesture')} />
+            <FloatingButton label="Cursor" onPress={() => setPanel('cursor')} />
+            <FloatingButton
+              label="Gestures"
+              onPress={() => setPanel('gesture')}
+            />
           </View>
         )}
       </View>
