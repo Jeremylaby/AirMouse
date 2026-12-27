@@ -28,6 +28,7 @@ export type Preview = {
   dtMs: number;
 };
 
+// move to its own file and export it when another file needs it
 function haptic() {
   if (Platform.OS === 'android') {
     void Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Confirm);
