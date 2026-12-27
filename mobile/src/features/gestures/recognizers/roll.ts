@@ -1,5 +1,5 @@
 import type { GestureConfig } from '@/features/gestures/config';
-import { RateToAngle } from '@/features/gestures/recognizers/rate-to-angle';
+import { RateToAngle } from '@/features/motion/rate-to-angle';
 import { rollRightSign } from '@/features/gestures/signs';
 import { GestureGate } from '@/features/gestures/recognizers/gesture-gate';
 import type {
