@@ -1,13 +1,13 @@
 import { StyleSheet, Text } from 'react-native';
 
-import { Button } from '@/shared/components/button';
-import { Section } from '@/features/gesture-test/components/section';
+import { Button } from '@/features/test-screens/components/button';
+import { Section } from '@/features/test-screens/gesture-test/components/section';
 import {
   stepCount,
   stepSummary,
   type Run,
   type StepSummary,
-} from '@/features/gesture-test/run';
+} from '@/features/test-screens/gesture-test/run';
 import { colors, fontSize } from '@/shared/theme';
 
 const ResultRow = ({ status, text }: StepSummary) => (

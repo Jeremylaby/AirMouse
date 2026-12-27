@@ -5,12 +5,12 @@ import {
   addToLog,
   formatEntry,
   type LogEntry,
-} from '@/features/cursor-test/command-log';
-import { simScreen } from '@/features/cursor-test/sim-screen-size';
+} from '@/features/test-screens/cursor-test/command-log';
+import { simScreen } from '@/features/test-screens/cursor-test/sim-screen-size';
 import type { CursorCommand } from '@/features/cursor/types';
 import { cursorConfig, type CursorConfig } from '@/features/cursor/config';
 import { createCursorController } from '@/features/cursor/controller';
-import type { Preview } from '@/features/gestures/components/live-preview';
+import type { Preview } from '@/features/test-screens/components/live-preview';
 import { gestureConfig } from '@/features/gestures/config';
 import { createGestureEngine } from '@/features/gestures/engine';
 import { motionConfig } from '@/features/motion/config';

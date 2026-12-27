@@ -13,11 +13,11 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 
-import { SettingsForm } from '@/features/cursor-test/components/settings-form';
-import { SimScreen } from '@/features/cursor-test/components/sim-screen';
-import { useCursorTest } from '@/features/cursor-test/use-cursor-test';
-import { LivePreview } from '@/features/gestures/components/live-preview';
-import { Button } from '@/shared/components/button';
+import { SettingsForm } from '@/features/test-screens/cursor-test/components/settings-form';
+import { SimScreen } from '@/features/test-screens/cursor-test/components/sim-screen';
+import { useCursorTest } from '@/features/test-screens/cursor-test/use-cursor-test';
+import { LivePreview } from '@/features/test-screens/components/live-preview';
+import { Button } from '@/features/test-screens/components/button';
 import { colors, fontSize, fontWeight, spacing } from '@/shared/theme';
 
 export function CursorTestPanel({ onClose }: { onClose: () => void }) {

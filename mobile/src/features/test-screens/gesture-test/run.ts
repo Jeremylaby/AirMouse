@@ -1,6 +1,6 @@
-import { stepLabel } from '@/features/gesture-test/step-label';
+import { stepLabel } from '@/features/test-screens/gesture-test/step-label';
 import { gestureLabel, isSameGesture } from '@/features/gestures/gesture-event';
-import type { GestureSequence } from '@/features/gestures/sequences/types';
+import type { GestureSequence } from '@/features/test-screens/gesture-test/sequences/types';
 import type { GestureEvent } from '@/features/gestures/types';
 
 type StepResult = {

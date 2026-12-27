@@ -9,14 +9,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/shared/components/button';
-import { LivePreview } from '@/features/gestures/components/live-preview';
-import { RunResult } from '@/features/gesture-test/components/run-result';
-import { RunStep } from '@/features/gesture-test/components/run-step';
-import { Section } from '@/features/gesture-test/components/section';
-import { SequenceList } from '@/features/gesture-test/components/sequence-list';
-import { exportRecording } from '@/features/gesture-test/export-recording';
-import { useGestureTest } from '@/features/gesture-test/use-gesture-test';
+import { Button } from '@/features/test-screens/components/button';
+import { LivePreview } from '@/features/test-screens/components/live-preview';
+import { RunResult } from '@/features/test-screens/gesture-test/components/run-result';
+import { RunStep } from '@/features/test-screens/gesture-test/components/run-step';
+import { Section } from '@/features/test-screens/gesture-test/components/section';
+import { SequenceList } from '@/features/test-screens/gesture-test/components/sequence-list';
+import { exportRecording } from '@/features/test-screens/gesture-test/export-recording';
+import { useGestureTest } from '@/features/test-screens/gesture-test/use-gesture-test';
 import type { TestRecording } from '@/features/gestures/recording';
 import { colors, fontSize, fontWeight, spacing } from '@/shared/theme';
 

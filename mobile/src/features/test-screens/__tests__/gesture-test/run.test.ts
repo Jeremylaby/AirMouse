@@ -3,7 +3,7 @@ import {
   completeStep,
   isRecognized,
   newRun,
-} from '@/features/gesture-test/run';
+} from '@/features/test-screens/gesture-test/run';
 import type { GestureEvent } from '@/features/gestures/types';
 
 const shake: GestureEvent = { type: 'shake' };

@@ -1,9 +1,9 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { Section } from '@/features/gesture-test/components/section';
-import { sequenceSteps } from '@/features/gesture-test/run';
-import { gestureSequences } from '@/features/gestures/sequences/definitions';
-import type { GestureSequence } from '@/features/gestures/sequences/types';
+import { Section } from '@/features/test-screens/gesture-test/components/section';
+import { sequenceSteps } from '@/features/test-screens/gesture-test/run';
+import { gestureSequences } from '@/features/test-screens/gesture-test/sequences/definitions';
+import type { GestureSequence } from '@/features/test-screens/gesture-test/sequences/types';
 import { colors, fontSize, radius, spacing } from '@/shared/theme';
 
 export function SequenceList({

@@ -1,4 +1,7 @@
-import { addToLog, formatEntry } from '@/features/cursor-test/command-log';
+import {
+  addToLog,
+  formatEntry,
+} from '@/features/test-screens/cursor-test/command-log';
 
 const move = (dx: number, dy: number) => ({ type: 'move' as const, dx, dy });
 
