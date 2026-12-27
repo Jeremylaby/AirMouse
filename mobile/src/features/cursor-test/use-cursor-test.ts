@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated } from 'react-native';
 
-import type { CursorCommand } from '@/features/cursor/commands';
+import type { CursorCommand } from '@/features/cursor/types';
 import { cursorConfig, type CursorConfig } from '@/features/cursor/config';
 import { createCursorController } from '@/features/cursor/controller';
 import type { Preview } from '@/features/gestures/components/live-preview';
 import { gestureConfig } from '@/features/gestures/config';
 import { createGestureEngine } from '@/features/gestures/engine';
+import { motionConfig } from '@/features/motion/config';
 import { subscribeMotion } from '@/features/motion/device-motion';
 
 const STATUS_INTERVAL_MS = 100;
@@ -82,7 +83,7 @@ export function useCursorTest() {
 
   useEffect(() => {
     const unsubscribe = subscribeMotion(
-      gestureConfig.sensor.updateIntervalMs,
+      motionConfig.updateIntervalMs,
       (sample, raw) => {
         const l = latest.current;
         const dt = l.sample ? sample.t - l.sample.t : 0;
@@ -91,8 +92,11 @@ export function useCursorTest() {
         l.raw = raw;
         const events = engine.update(sample);
         for (const e of events) l.lastGesture = e;
-        for (const c of controller.update(sample, events, engine.isBusy()))
-          apply(c);
+        const cursorCommands = controller.update(sample, {
+          gestures: events,
+          busy: engine.isBusy(),
+        });
+        for (const c of cursorCommands) apply(c);
       },
     );
     const timer = setInterval(() => {
