@@ -7,6 +7,7 @@ import type {
   GestureRecognizer,
   Pose,
 } from '@/features/gestures/types';
+import type { MotionConfig } from '@/features/motion/config';
 import type { MotionSample } from '@/features/motion/types';
 import {
   dot,
@@ -28,10 +29,10 @@ export class SwingRecognizer implements GestureRecognizer {
 
   constructor(
     private readonly config: GestureConfig['swing'],
-    sensor: GestureConfig['sensor'],
+    motion: MotionConfig,
   ) {
     this.gate = new GestureGate(config.trigger, config.minIntervalMs);
-    this.rateToAngle = new RateToAngle(sensor.maxGapMs);
+    this.rateToAngle = new RateToAngle(motion.maxGapMs);
   }
 
   update(s: MotionSample, pose: Pose): GestureEvent | null {

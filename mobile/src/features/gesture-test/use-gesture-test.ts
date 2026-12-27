@@ -17,6 +17,7 @@ import { createGestureEngine } from '@/features/gestures/engine';
 import type { TestRecording } from '@/features/gestures/recording';
 import type { GestureSequence } from '@/features/gestures/sequences/types';
 import type { GestureEvent, Pose } from '@/features/gestures/types';
+import { motionConfig } from '@/features/motion/config';
 import { subscribeMotion } from '@/features/motion/device-motion';
 import type { MotionSample } from '@/features/motion/types';
 
@@ -100,7 +101,7 @@ export function useGestureTest() {
 
   useEffect(() => {
     const unsubscribe = subscribeMotion(
-      gestureConfig.sensor.updateIntervalMs,
+      motionConfig.updateIntervalMs,
       (sample, raw) => {
         const l = latest.current;
         const dt = l.sample ? sample.t - l.sample.t : 0;

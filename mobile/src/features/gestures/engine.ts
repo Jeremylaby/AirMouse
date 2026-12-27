@@ -10,6 +10,7 @@ import type {
   GestureRecognizer,
   Pose,
 } from '@/features/gestures/types';
+import { motionConfig, type MotionConfig } from '@/features/motion/config';
 import type { MotionSample } from '@/features/motion/types';
 
 export type GestureEngine = {
@@ -21,14 +22,15 @@ export type GestureEngine = {
 
 export function createGestureEngine(
   config: GestureConfig = gestureConfig,
+  motion: MotionConfig = motionConfig,
 ): GestureEngine {
   const poseTracker = new PoseTracker(config.pose);
   const busy = new BusyTracker(config.busy);
   const recognizers: GestureRecognizer[] = [
     new ShakeRecognizer(config.shake),
     new FlipRecognizer(config.flip),
-    new RollRecognizer(config.roll, config.sensor),
-    new SwingRecognizer(config.swing, config.sensor),
+    new RollRecognizer(config.roll, motion),
+    new SwingRecognizer(config.swing, motion),
   ];
 
   return {

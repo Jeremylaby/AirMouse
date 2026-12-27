@@ -1,8 +1,8 @@
 import type { CursorCommand } from '@/features/cursor/types';
 import { cursorConfig, type CursorConfig } from '@/features/cursor/config';
-import { gestureConfig } from '@/features/gestures/config';
 import { swingLeftSign } from '@/features/gestures/signs';
 import type { GestureEvent } from '@/features/gestures/types';
+import { motionConfig } from '@/features/motion/config';
 import {
   dot,
   gravity,
@@ -57,7 +57,7 @@ function cursorRates(s: MotionSample): Rates | null {
 }
 
 // smoothing is per nominal interval, scaled by the real dt
-const smoothingRefMs = gestureConfig.sensor.updateIntervalMs;
+const smoothingRefMs = motionConfig.updateIntervalMs;
 
 export function createCursorController(
   config: CursorConfig = cursorConfig,
@@ -97,7 +97,7 @@ export function createCursorController(
       }
       const dt = prevT === null ? NaN : s.t - prevT;
       if (dt === 0) return [];
-      const usable = dt > 0 && dt <= gestureConfig.sensor.maxGapMs;
+      const usable = dt > 0 && dt <= motionConfig.maxGapMs;
       if (busy && cfg.freezeWhenBusy) {
         clearMotion(s.t, rates ?? still);
         return [];
