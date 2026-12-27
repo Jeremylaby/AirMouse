@@ -51,7 +51,7 @@ export function TestPanel({ onClose }: { onClose: () => void }) {
         <Text style={styles.title}>Test mode</Text>
         <Button label="Close" onPress={requestClose} secondary />
       </View>
-      <LivePreview preview={t.preview} />
+      <LivePreview read={t.readPreview} />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.section}>
           <Button

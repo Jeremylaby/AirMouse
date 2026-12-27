@@ -12,8 +12,6 @@ import { isSameGesture } from '@/features/gestures/gesture-event';
 import { subscribeMotion } from '@/features/motion/device-motion';
 import type { MotionSample } from '@/features/motion/types';
 
-const PREVIEW_INTERVAL_MS = 100;
-
 export type Preview = {
   pose: Pose;
   lastGesture: GestureEvent | null;
@@ -90,13 +88,6 @@ export function useGestureTest() {
   const stepEvents = useRef<{ gesture: GestureEvent; t: number }[]>([]);
   const recordedSequence = useRef('Raw');
 
-  const [preview, setPreview] = useState<Preview>({
-    pose: 'between',
-    lastGesture: null,
-    sample: null,
-    raw: null,
-    dtMs: 0,
-  });
   const [run, setRunState] = useState<Run | null>(null);
   const [recording, setRecording] = useState(false);
   const [recorded, setRecorded] = useState<TestRecording | null>(null);
@@ -212,21 +203,13 @@ export function useGestureTest() {
         for (const e of engine.update(sample)) handleGesture(e, sample.t);
       },
     );
-    const timer = setInterval(() => {
-      const l = latest.current;
-      setPreview({
-        pose: engine.pose(),
-        lastGesture: l.lastGesture,
-        sample: l.sample,
-        raw: l.raw,
-        dtMs: l.dtMs,
-      });
-    }, PREVIEW_INTERVAL_MS);
-    return () => {
-      unsubscribe();
-      clearInterval(timer);
-    };
+    return unsubscribe;
   }, [engine, handleGesture]);
+
+  const readPreview = useCallback(
+    (): Preview => ({ ...latest.current, pose: engine.pose() }),
+    [engine],
+  );
 
   const start = useCallback(
     (sequence: GestureSequence) => {
@@ -272,7 +255,7 @@ export function useGestureTest() {
   }, [setRun]);
 
   return {
-    preview,
+    readPreview,
     run,
     recording,
     recorded,
