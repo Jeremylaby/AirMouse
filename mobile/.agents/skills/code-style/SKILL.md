@@ -55,6 +55,7 @@ Move it up a level only when a second user appears. Create `shared/` folders onl
 - Small helper components may stay in the same file only when they render markup. They are not exported, use no hooks (no state, no effects) and have no logic.
 - A helper that grows past 25 lines, needs state or logic, or is used by another file goes to its own file.
 - Non-component logic (I/O, calculations) does not live in a component file. It goes in a hook or its own file.
+- No nested `return` inside the returned JSX, such as a block body in a `map` callback. Extract that markup into a helper component.
 
 ## Styling
 
