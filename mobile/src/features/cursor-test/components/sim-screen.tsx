@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
-import { simScreen } from '@/features/cursor-test/use-cursor-test';
+import { simScreen } from '@/features/cursor-test/sim-screen-size';
 import { colors } from '@/shared/theme';
 
 const BALL = 14;

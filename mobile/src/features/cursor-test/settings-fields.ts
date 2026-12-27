@@ -1,5 +1,10 @@
-type NumberKey = 'sensitivity' | 'deadzone' | 'smoothing';
-type BoolKey = 'invertX' | 'invertY' | 'freezeWhenBusy';
+import type { CursorConfig } from '@/features/cursor/config';
+
+type KeysOfType<T, V> = {
+  [K in keyof T]: T[K] extends V ? K : never;
+}[keyof T];
+type NumberKey = KeysOfType<CursorConfig, number>;
+type BoolKey = KeysOfType<CursorConfig, boolean>;
 
 export const numberFields: {
   key: NumberKey;
@@ -27,4 +32,13 @@ export function parseNumber(
 ): number | null {
   const n = Number(text.replace(',', '.'));
   return text.trim() !== '' && Number.isFinite(n) && valid(n) ? n : null;
+}
+
+export type FieldStatus = 'valid' | 'invalid';
+
+export function fieldStatus(
+  text: string,
+  valid: (n: number) => boolean,
+): FieldStatus {
+  return parseNumber(text, valid) === null ? 'invalid' : 'valid';
 }

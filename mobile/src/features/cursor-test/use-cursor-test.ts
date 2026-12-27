@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated } from 'react-native';
 
+import {
+  addToLog,
+  formatEntry,
+  type LogEntry,
+} from '@/features/cursor-test/command-log';
+import { simScreen } from '@/features/cursor-test/sim-screen-size';
 import type { CursorCommand } from '@/features/cursor/types';
 import { cursorConfig, type CursorConfig } from '@/features/cursor/config';
 import { createCursorController } from '@/features/cursor/controller';
@@ -11,39 +17,7 @@ import { motionConfig } from '@/features/motion/config';
 import { subscribeMotion } from '@/features/motion/device-motion';
 
 const STATUS_INTERVAL_MS = 100;
-const LOG_SIZE = 5;
-
-type LogEntry =
-  { type: 'center' } | { type: 'move'; dx: number; dy: number; n: number };
-
-const formatEntry = (e: LogEntry) =>
-  e.type === 'center'
-    ? 'center'
-    : `move dx=${e.dx.toFixed(1)} dy=${e.dy.toFixed(1)}` +
-      (e.n > 1 ? ` (x${e.n})` : '');
-
-function addToLog(log: LogEntry[], c: CursorCommand): LogEntry[] {
-  if (c.type === 'center') return [c, ...log].slice(0, LOG_SIZE);
-  if (c.dx === 0 && c.dy === 0) return log;
-  const [first, ...rest] = log;
-  if (first?.type === 'move') {
-    return [
-      {
-        type: 'move',
-        dx: first.dx + c.dx,
-        dy: first.dy + c.dy,
-        n: first.n + 1,
-      },
-      ...rest,
-    ];
-  }
-  const entry: LogEntry = { type: 'move', dx: c.dx, dy: c.dy, n: 1 };
-  return [entry, ...log].slice(0, LOG_SIZE);
-}
-
 const clamp = (v: number, max: number) => Math.min(max, Math.max(0, v));
-
-export const simScreen = { width: 1920, height: 1080 } as const;
 
 export function useCursorTest() {
   const [engine] = useState(() => createGestureEngine(gestureConfig));
@@ -53,6 +27,7 @@ export function useCursorTest() {
   const [x] = useState(() => new Animated.Value(0.5));
   const [y] = useState(() => new Animated.Value(0.5));
   const log = useRef<LogEntry[]>([]);
+  const mergeMoves = useRef(false);
   const latest = useRef<Omit<Preview, 'pose'>>({
     sample: null,
     raw: null,
@@ -76,7 +51,8 @@ export function useCursorTest() {
       }
       x.setValue(p.x / simScreen.width);
       y.setValue(p.y / simScreen.height);
-      log.current = addToLog(log.current, c);
+      log.current = addToLog(log.current, c, mergeMoves.current);
+      mergeMoves.current = true;
     },
     [x, y],
   );
@@ -102,6 +78,7 @@ export function useCursorTest() {
     const timer = setInterval(() => {
       setBusy(engine.isBusy());
       setCommands(log.current.map(formatEntry));
+      mergeMoves.current = false;
     }, STATUS_INTERVAL_MS);
     return () => {
       unsubscribe();
@@ -122,11 +99,7 @@ export function useCursorTest() {
     [controller],
   );
 
-  const [resetKey, setResetKey] = useState(0);
-  const resetConfig = useCallback(() => {
-    setConfig(cursorConfig);
-    setResetKey((k) => k + 1);
-  }, [setConfig]);
+  const resetConfig = useCallback(() => setConfig(cursorConfig), [setConfig]);
 
   const center = useCallback(() => {
     controller.reset();
@@ -142,7 +115,6 @@ export function useCursorTest() {
     config,
     setConfig,
     resetConfig,
-    resetKey,
     center,
   };
 }

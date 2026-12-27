@@ -30,7 +30,6 @@ export function CursorTestPanel({ onClose }: { onClose: () => void }) {
     config,
     setConfig,
     resetConfig,
-    resetKey,
     center,
   } = useCursorTest();
   const insets = useSafeAreaInsets();
@@ -77,11 +76,7 @@ export function CursorTestPanel({ onClose }: { onClose: () => void }) {
           <Button label="Center" onPress={center} secondary />
           <LivePreview read={readPreview} />
           <Text style={styles.text}>Busy: {busy ? 'yes' : 'no'}</Text>
-          <SettingsForm
-            config={config}
-            resetKey={resetKey}
-            onChange={setConfig}
-          />
+          <SettingsForm config={config} onChange={setConfig} />
           <Button label="Reset to defaults" onPress={resetConfig} secondary />
         </ScrollView>
       </KeyboardAvoidingView>

@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { parseNumber } from '@/features/cursor-test/settings-fields';
+import {
+  fieldStatus,
+  parseNumber,
+} from '@/features/cursor-test/settings-fields';
 import { colors, fontSize, radius, spacing } from '@/shared/theme';
 
 export function NumberField({
@@ -17,7 +20,11 @@ export function NumberField({
 }) {
   // text kept apart from the value so "1." can be typed
   const [text, setText] = useState(String(value));
-  const ok = parseNumber(text, valid) !== null;
+  const [shownValue, setShownValue] = useState(value);
+  if (value !== shownValue) {
+    setShownValue(value);
+    if (parseNumber(text, valid) !== value) setText(String(value));
+  }
 
   const changeText = (next: string) => {
     setText(next);
@@ -29,7 +36,7 @@ export function NumberField({
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
-        style={[styles.input, !ok && styles.inputInvalid]}
+        style={[styles.input, statusStyles[fieldStatus(text, valid)]]}
         value={text}
         keyboardType="numbers-and-punctuation"
         onBlur={() => setText(String(value))}
@@ -55,7 +62,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: colors.background,
   },
+  inputValid: { borderColor: colors.background },
   inputInvalid: { borderColor: colors.danger },
 });
+
+const statusStyles = {
+  valid: styles.inputValid,
+  invalid: styles.inputInvalid,
+};

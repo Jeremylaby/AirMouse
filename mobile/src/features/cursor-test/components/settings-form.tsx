@@ -10,18 +10,16 @@ import { colors, fontSize, radius, spacing } from '@/shared/theme';
 
 export function SettingsForm({
   config,
-  resetKey,
   onChange,
 }: {
   config: CursorConfig;
-  resetKey: number;
   onChange: (c: CursorConfig) => void;
 }) {
   return (
     <View style={styles.box}>
       {numberFields.map(({ key, label, valid }) => (
         <NumberField
-          key={`${key}-${resetKey}`}
+          key={key}
           label={label}
           valid={valid}
           value={config[key]}
