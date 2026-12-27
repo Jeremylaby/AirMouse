@@ -53,6 +53,18 @@ function isPassed(expected: GestureEvent | null, received: GestureEvent[]) {
     : received.some((g) => isSameGesture(g, expected));
 }
 
+function newRun(sequence: GestureSequence): Run {
+  return {
+    sequence,
+    step: 0,
+    received: [],
+    extra: [],
+    passed: false,
+    results: [],
+    finished: false,
+  };
+}
+
 function extraGestures(
   expected: GestureEvent | null,
   received: GestureEvent[],
@@ -224,15 +236,7 @@ export function useGestureTest() {
       steps.current = [];
       recordedSequence.current = sequence.name;
       startStep();
-      setRun({
-        sequence,
-        step: 0,
-        received: [],
-        extra: [],
-        passed: false,
-        results: [],
-        finished: false,
-      });
+      setRun(newRun(sequence));
     },
     [engine, setRun, startStep],
   );
@@ -241,28 +245,31 @@ export function useGestureTest() {
     samples.current = [];
     steps.current = [];
     engine.reset();
-    if (runRef.current) {
+    const sequence = runRef.current?.finished
+      ? null
+      : (runRef.current?.sequence ?? null);
+    if (sequence) {
       startStep();
-      runRef.current = {
-        ...runRef.current,
-        received: [],
-        extra: [],
-        passed: false,
-      };
-      setRunState(runRef.current);
+      setRun(newRun(sequence));
     }
-    recordedSequence.current = runRef.current?.sequence.name ?? 'Raw';
+    recordedSequence.current = sequence?.name ?? 'Raw';
     setRecorded(null);
     recordingRef.current = true;
     setRecording(true);
-  }, [engine, startStep]);
+  }, [engine, setRun, startStep]);
 
   const toggleRecording = useCallback(() => {
     if (recordingRef.current) stopRecording();
     else startRecording();
   }, [startRecording, stopRecording]);
 
-  const exitRun = useCallback(() => setRun(null), [setRun]);
+  const exitRun = useCallback(() => {
+    if (recordingRef.current) {
+      recordedSequence.current = 'Raw';
+      steps.current = [];
+    }
+    setRun(null);
+  }, [setRun]);
 
   return {
     preview,
