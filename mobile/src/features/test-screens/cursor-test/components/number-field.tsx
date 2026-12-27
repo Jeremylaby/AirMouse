@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput } from 'react-native';
 
+import { SettingRow } from '@/features/test-screens/cursor-test/components/setting-row';
 import {
   fieldStatus,
   parseNumber,
@@ -33,8 +34,7 @@ export function NumberField({
   };
 
   return (
-    <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
+    <SettingRow label={label}>
       <TextInput
         style={[styles.input, statusStyles[fieldStatus(text, valid)]]}
         value={text}
@@ -42,17 +42,11 @@ export function NumberField({
         onBlur={() => setText(String(value))}
         onChangeText={changeText}
       />
-    </View>
+    </SettingRow>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  label: { fontSize: fontSize.md, color: colors.text },
   input: {
     minWidth: 80,
     padding: spacing.xs,

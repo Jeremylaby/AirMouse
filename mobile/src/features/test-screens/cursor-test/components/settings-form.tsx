@@ -1,12 +1,13 @@
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
 
 import { NumberField } from '@/features/test-screens/cursor-test/components/number-field';
+import { SettingRow } from '@/features/test-screens/cursor-test/components/setting-row';
 import {
   boolFields,
   numberFields,
 } from '@/features/test-screens/cursor-test/settings-fields';
 import type { CursorConfig } from '@/features/cursor/config';
-import { colors, fontSize, radius, spacing } from '@/shared/theme';
+import { colors, radius, spacing } from '@/shared/theme';
 
 export function SettingsForm({
   config,
@@ -27,13 +28,12 @@ export function SettingsForm({
         />
       ))}
       {boolFields.map(({ key, label }) => (
-        <View key={key} style={styles.row}>
-          <Text style={styles.label}>{label}</Text>
+        <SettingRow key={key} label={label}>
           <Switch
             value={config[key]}
             onValueChange={(v) => onChange({ ...config, [key]: v })}
           />
-        </View>
+        </SettingRow>
       ))}
     </View>
   );
@@ -46,10 +46,4 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.surface,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  label: { fontSize: fontSize.md, color: colors.text },
 });
