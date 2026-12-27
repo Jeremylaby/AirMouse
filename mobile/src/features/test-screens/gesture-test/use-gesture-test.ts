@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { createRecorder } from '@/features/test-screens/gesture-test/recorder';
+import { useMotionPreview } from '@/features/test-screens/use-motion-preview';
 import {
   applyGesture,
   completeStep,
@@ -11,7 +12,6 @@ import {
   newRun,
   type Run,
 } from '@/features/test-screens/gesture-test/run';
-import type { Preview } from '@/features/test-screens/components/live-preview';
 import { gestureConfig } from '@/features/gestures/config';
 import { createGestureEngine } from '@/features/gestures/engine';
 import type { TestRecording } from '@/features/gestures/recording';
@@ -32,12 +32,8 @@ function haptic() {
 export function useGestureTest() {
   const [engine] = useState(() => createGestureEngine(gestureConfig));
   const [recorder] = useState(createRecorder);
-  const latest = useRef<Omit<Preview, 'pose'>>({
-    sample: null,
-    raw: null,
-    dtMs: 0,
-    lastGesture: null,
-  });
+  const { trackSample, setLastGesture, lastSampleTime, readPreview } =
+    useMotionPreview(engine);
 
   // ref, not state: samples arrive at ~100 Hz
   const runRef = useRef<Run | null>(null);
@@ -51,7 +47,7 @@ export function useGestureTest() {
     setRunState(r);
   }, []);
 
-  const now = useCallback(() => latest.current.sample?.t ?? 0, []);
+  const now = lastSampleTime;
 
   const stopRecording = useCallback(() => {
     setRecording(false);
@@ -70,7 +66,7 @@ export function useGestureTest() {
 
   const handleGesture = useCallback(
     (gesture: GestureEvent, t: number) => {
-      latest.current.lastGesture = gesture;
+      setLastGesture(gesture);
       const r = runRef.current;
       if (!r || r.finished) return;
       recorder.addGesture(gesture, t);
@@ -82,7 +78,7 @@ export function useGestureTest() {
         setRun(updated);
       }
     },
-    [recorder, finishStep, setRun],
+    [recorder, finishStep, setRun, setLastGesture],
   );
 
   const next = useCallback(() => {
@@ -94,31 +90,22 @@ export function useGestureTest() {
     const unsubscribe = subscribeMotion(
       motionConfig.updateIntervalMs,
       (sample, raw) => {
-        const l = latest.current;
-        const dt = l.sample ? sample.t - l.sample.t : 0;
-        if (dt > 0) l.dtMs = l.dtMs === 0 ? dt : l.dtMs * 0.95 + dt * 0.05;
-        l.sample = sample;
-        l.raw = raw;
+        trackSample(sample, raw);
         recorder.addSample(sample);
         for (const e of engine.update(sample)) handleGesture(e, sample.t);
       },
     );
     return unsubscribe;
-  }, [engine, recorder, handleGesture]);
-
-  const readPreview = useCallback(
-    (): Preview => ({ ...latest.current, pose: engine.pose() }),
-    [engine],
-  );
+  }, [engine, recorder, handleGesture, trackSample]);
 
   const start = useCallback(
     (sequence: GestureSequence) => {
       engine.reset();
-      latest.current.lastGesture = null;
+      setLastGesture(null);
       recorder.beginSequence(sequence.name, now());
       setRun(newRun(sequence));
     },
-    [engine, recorder, setRun, now],
+    [engine, recorder, setRun, now, setLastGesture],
   );
 
   const startRecording = useCallback(() => {

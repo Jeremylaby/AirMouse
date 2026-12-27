@@ -7,10 +7,10 @@ import {
   type LogEntry,
 } from '@/features/test-screens/cursor-test/command-log';
 import { simScreen } from '@/features/test-screens/cursor-test/sim-screen-size';
+import { useMotionPreview } from '@/features/test-screens/use-motion-preview';
 import type { CursorCommand } from '@/features/cursor/types';
 import { cursorConfig, type CursorConfig } from '@/features/cursor/config';
 import { createCursorController } from '@/features/cursor/controller';
-import type { Preview } from '@/features/test-screens/components/live-preview';
 import { gestureConfig } from '@/features/gestures/config';
 import { createGestureEngine } from '@/features/gestures/engine';
 import { motionConfig } from '@/features/motion/config';
@@ -28,12 +28,7 @@ export function useCursorTest() {
   const [y] = useState(() => new Animated.Value(0.5));
   const log = useRef<LogEntry[]>([]);
   const mergeMoves = useRef(false);
-  const latest = useRef<Omit<Preview, 'pose'>>({
-    sample: null,
-    raw: null,
-    dtMs: 0,
-    lastGesture: null,
-  });
+  const { trackSample, setLastGesture, readPreview } = useMotionPreview(engine);
 
   const [config, setConfigState] = useState<CursorConfig>(cursorConfig);
   const [busy, setBusy] = useState(false);
@@ -61,13 +56,9 @@ export function useCursorTest() {
     const unsubscribe = subscribeMotion(
       motionConfig.updateIntervalMs,
       (sample, raw) => {
-        const l = latest.current;
-        const dt = l.sample ? sample.t - l.sample.t : 0;
-        if (dt > 0) l.dtMs = l.dtMs === 0 ? dt : l.dtMs * 0.95 + dt * 0.05;
-        l.sample = sample;
-        l.raw = raw;
+        trackSample(sample, raw);
         const events = engine.update(sample);
-        for (const e of events) l.lastGesture = e;
+        for (const e of events) setLastGesture(e);
         const cursorCommands = controller.update(sample, {
           gestures: events,
           busy: engine.isBusy(),
@@ -84,12 +75,7 @@ export function useCursorTest() {
       unsubscribe();
       clearInterval(timer);
     };
-  }, [apply, controller, engine]);
-
-  const readPreview = useCallback(
-    (): Preview => ({ ...latest.current, pose: engine.pose() }),
-    [engine],
-  );
+  }, [apply, controller, engine, setLastGesture, trackSample]);
 
   const setConfig = useCallback(
     (c: CursorConfig) => {
