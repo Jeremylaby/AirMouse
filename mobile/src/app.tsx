@@ -2,21 +2,26 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { CursorTestPanel } from '@/features/cursor-test/components/cursor-test-panel';
 import { TestPanel } from '@/features/gesture-test/components/test-panel';
 import { FloatingButton } from '@/shared/components/floating-button';
 import { spacing } from '@/shared/theme';
 
+type Panel = 'gesture' | 'cursor' | null;
+
 export default function App() {
-  const [testOpen, setTestOpen] = useState(false);
+  const [panel, setPanel] = useState<Panel>(null);
+  const close = () => setPanel(null);
 
   return (
     <SafeAreaProvider>
       <View style={styles.root}>
-        {testOpen ? (
-          <TestPanel onClose={() => setTestOpen(false)} />
-        ) : (
+        {panel === 'gesture' && <TestPanel onClose={close} />}
+        {panel === 'cursor' && <CursorTestPanel onClose={close} />}
+        {panel === null && (
           <View style={styles.buttons}>
-            <FloatingButton label="Test" onPress={() => setTestOpen(true)} />
+            <FloatingButton label="Test 2" onPress={() => setPanel('cursor')} />
+            <FloatingButton label="Test" onPress={() => setPanel('gesture')} />
           </View>
         )}
       </View>
@@ -30,5 +35,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: spacing.md,
     bottom: spacing.xl,
+    alignItems: 'flex-end',
+    gap: spacing.sm,
   },
 });
