@@ -27,8 +27,9 @@ mobile/src/
 
 - File and folder names are kebab-case. Only `__tests__` is an exception.
 - Names in code keep their usual case: PascalCase for components, types and classes, camelCase for functions, hooks and variables.
+- 0-based positions are named `…Index`, 1-based values for display `…Number`.
 
-ESLint enforces this.
+ESLint enforces the file and folder names.
 
 ## Imports
 
@@ -56,6 +57,8 @@ Move it up a level only when a second user appears. Create `shared/` folders onl
 - A helper that grows past 25 lines, needs state or logic, or is used by another file goes to its own file.
 - Non-component logic (I/O, calculations) does not live in a component file. It goes in a hook or its own file.
 - No nested `return` inside the returned JSX, such as a block body in a `map` callback. Extract that markup into a helper component.
+- Event handlers that do more than forward one call are named functions defined at the top of the component, not inline arrows in JSX.
+- Destructure what a hook returns instead of reading fields through a short alias.
 
 ## Styling
 
