@@ -4,7 +4,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import {
   fieldStatus,
   parseNumber,
-} from '@/features/cursor-test/settings-fields';
+} from '@/features/test-screens/cursor-test/settings-fields';
 import { colors, fontSize, radius, spacing } from '@/shared/theme';
 
 export function NumberField({

@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
-import { createRecorder } from '@/features/gesture-test/recorder';
+import { createRecorder } from '@/features/test-screens/gesture-test/recorder';
 import {
   applyGesture,
   completeStep,
@@ -10,12 +10,12 @@ import {
   isRecognized,
   newRun,
   type Run,
-} from '@/features/gesture-test/run';
-import type { Preview } from '@/features/gestures/components/live-preview';
+} from '@/features/test-screens/gesture-test/run';
+import type { Preview } from '@/features/test-screens/components/live-preview';
 import { gestureConfig } from '@/features/gestures/config';
 import { createGestureEngine } from '@/features/gestures/engine';
 import type { TestRecording } from '@/features/gestures/recording';
-import type { GestureSequence } from '@/features/gestures/sequences/types';
+import type { GestureSequence } from '@/features/test-screens/gesture-test/sequences/types';
 import type { GestureEvent } from '@/features/gestures/types';
 import { motionConfig } from '@/features/motion/config';
 import { subscribeMotion } from '@/features/motion/device-motion';

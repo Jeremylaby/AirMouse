@@ -1,10 +1,10 @@
 import { StyleSheet, Switch, Text, View } from 'react-native';
 
-import { NumberField } from '@/features/cursor-test/components/number-field';
+import { NumberField } from '@/features/test-screens/cursor-test/components/number-field';
 import {
   boolFields,
   numberFields,
-} from '@/features/cursor-test/settings-fields';
+} from '@/features/test-screens/cursor-test/settings-fields';
 import type { CursorConfig } from '@/features/cursor/config';
 import { colors, fontSize, radius, spacing } from '@/shared/theme';
 

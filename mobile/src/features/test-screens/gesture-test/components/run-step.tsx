@@ -1,7 +1,7 @@
 import { StyleSheet, Text } from 'react-native';
 
-import { Button } from '@/shared/components/button';
-import { Section } from '@/features/gesture-test/components/section';
+import { Button } from '@/features/test-screens/components/button';
+import { Section } from '@/features/test-screens/gesture-test/components/section';
 import {
   expectedGesture,
   expectsNoGesture,
@@ -10,8 +10,8 @@ import {
   stepNumber,
   gestureList,
   type Run,
-} from '@/features/gesture-test/run';
-import { stepLabel } from '@/features/gesture-test/step-label';
+} from '@/features/test-screens/gesture-test/run';
+import { stepLabel } from '@/features/test-screens/gesture-test/step-label';
 import { colors, fontSize, fontWeight } from '@/shared/theme';
 
 export function RunStep({
