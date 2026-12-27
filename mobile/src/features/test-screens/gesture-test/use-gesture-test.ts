@@ -35,7 +35,7 @@ export function useGestureTest() {
   const { trackSample, setLastGesture, lastSampleTime, readPreview } =
     useMotionPreview(engine);
 
-  // ref, not state: samples arrive at ~100 Hz
+  // ref so the sample callback sees the current run
   const runRef = useRef<Run | null>(null);
 
   const [run, setRunState] = useState<Run | null>(null);
