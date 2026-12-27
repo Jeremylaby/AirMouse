@@ -11,7 +11,9 @@
     },
     "android": {
       "predictiveBackGestureEnabled": false,
-      "package": "com.jeremylaby.airmouse"
-    }
+      "package": "com.jeremylaby.airmouse",
+      "permissions": ["android.permission.HIGH_SAMPLING_RATE_SENSORS"]
+    },
+    "plugins": ["expo-sharing"]
   }
 }

@@ -1,5 +1,14 @@
 export const colors = {
   background: '#FFFFFF',
+  surface: '#F2F2F7',
+  text: '#111111',
+  textMuted: '#6B6B70',
+  accent: '#0A84FF',
+  onAccent: '#FFFFFF',
+  success: '#1F9D55',
+  warning: '#B26A00',
+  danger: '#D93025',
+  disabled: '#C7C7CC',
 } as const;
 
 export const spacing = {
@@ -24,6 +33,11 @@ export const fontSize = {
   xl: 28,
 } as const;
 
-export const theme = { colors, spacing, radius, fontSize } as const;
+export const fontWeight = {
+  semibold: '600',
+  bold: '700',
+} as const;
+
+export const theme = { colors, spacing, radius, fontSize, fontWeight } as const;
 
 export type Theme = typeof theme;
