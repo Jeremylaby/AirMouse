@@ -1,5 +1,11 @@
 import { PixelAccumulator } from '@/features/cursor/pixel-accumulator';
-import type { CursorCommand, Pixels } from '@/features/cursor/types';
+import type {
+  Angles,
+  CursorCommand,
+  Pixels,
+  Rates,
+} from '@/features/cursor/types';
+import { YawPitchAngles } from '@/features/cursor/yaw-pitch-angles';
 import { cursorConfig, type CursorConfig } from '@/features/cursor/config';
 import { swingLeftSign } from '@/features/gestures/signs';
 import type { GestureEvent } from '@/features/gestures/types';
@@ -30,8 +36,6 @@ const minHorizontal = 0.5;
 
 // m/s², below this the vertical is unknown
 const minGravity = 1;
-
-type Rates = { yaw: number; pitch: number };
 
 const still: Rates = { yaw: 0, pitch: 0 };
 
@@ -76,20 +80,11 @@ function isUsableDt(dt: number) {
   return dt > 0 && dt <= motionConfig.maxGapMs;
 }
 
-// trapezoid rule, degrees turned since the previous sample
-function angleStep(prev: Rates, rates: Rates, dtMs: number): Rates {
-  const sec = dtMs / 1000;
-  return {
-    yaw: ((prev.yaw + rates.yaw) / 2) * sec,
-    pitch: ((prev.pitch + rates.pitch) / 2) * sec,
-  };
-}
-
 // screen y grows down
-function toPixels(angle: Rates, cfg: CursorConfig): Pixels {
+function toPixels(angles: Angles, cfg: CursorConfig): Pixels {
   return {
-    x: angle.yaw * cfg.sensitivity * (cfg.invertX ? -1 : 1),
-    y: -angle.pitch * cfg.sensitivity * (cfg.invertY ? -1 : 1),
+    x: angles.yaw * cfg.sensitivity * (cfg.invertX ? -1 : 1),
+    y: -angles.pitch * cfg.sensitivity * (cfg.invertY ? -1 : 1),
   };
 }
 
@@ -98,44 +93,40 @@ export function createCursorController(
 ): CursorController {
   let cfg = config;
   let prevT: number | null = null;
-  let prevRates: Rates = still;
+  const angles = new YawPitchAngles(motionConfig.maxGapMs);
   const pixels = new PixelAccumulator();
 
-  const markSample = (t: number | null, rates: Rates) => {
-    prevT = t;
-    prevRates = rates;
-  };
-  const clearMotion = (t: number | null, rates: Rates) => {
-    markSample(t, rates);
+  const clearMotion = (t: number, rates: Rates) => {
+    angles.restart(t, rates);
     pixels.clear();
   };
 
   return {
     update(s, { gestures, busy }) {
       const rates = applyDeadzone(cursorRates(s), cfg.deadzone);
+      const dt = prevT === null ? null : s.t - prevT;
+      prevT = s.t;
       // flip up recenters; reset so turning the phone back does not move the cursor
       if (isRecenter(gestures)) {
         clearMotion(s.t, rates ?? still);
         return [{ type: 'center' }];
       }
-      if (prevT === null) {
-        markSample(s.t, rates ?? still);
+      if (dt === 0) {
+        angles.step(s.t, rates ?? still);
         return [];
       }
-      const dt = s.t - prevT;
-      if (dt === 0) return [];
       if (busy && cfg.freezeWhenBusy) {
         clearMotion(s.t, rates ?? still);
         return [];
       }
-      if (!rates || !isUsableDt(dt)) {
-        // keep the px already owed, they were measured before the gap
-        markSample(s.t, rates ?? still);
+      if (!rates) {
+        angles.restart(s.t, still);
         return [];
       }
-      const angle = angleStep(prevRates, rates, dt);
-      markSample(s.t, rates);
-      pixels.add(toPixels(angle, cfg));
+      const turned = angles.step(s.t, rates);
+      // after a gap the px already owed stay, they were measured before it
+      if (dt === null || !isUsableDt(dt)) return [];
+      pixels.add(toPixels(turned, cfg));
       pixels.smooth(cfg.smoothing ** (dt / smoothingRefMs));
       const move = pixels.take();
       return move.x === 0 && move.y === 0
@@ -146,7 +137,9 @@ export function createCursorController(
       cfg = next;
     },
     reset() {
-      clearMotion(null, still);
+      prevT = null;
+      angles.reset();
+      pixels.clear();
     },
   };
 }
