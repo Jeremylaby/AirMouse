@@ -1,16 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
-import {
-  Alert,
-  BackHandler,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useCallback, useState } from 'react';
+import { Alert, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { Button } from '@/features/test-screens/components/button';
 import { LivePreview } from '@/features/test-screens/components/live-preview';
+import { TestScreen } from '@/features/test-screens/components/test-screen';
 import { RunResult } from '@/features/test-screens/gesture-test/components/run-result';
 import { RunStep } from '@/features/test-screens/gesture-test/components/run-step';
 import { Section } from '@/features/test-screens/gesture-test/components/section';
@@ -18,7 +11,7 @@ import { SequenceList } from '@/features/test-screens/gesture-test/components/se
 import { exportRecording } from '@/features/test-screens/gesture-test/export-recording';
 import { useGestureTest } from '@/features/test-screens/gesture-test/use-gesture-test';
 import type { TestRecording } from '@/features/gestures/recording';
-import { colors, fontSize, fontWeight, spacing } from '@/shared/theme';
+import { colors, fontSize, spacing } from '@/shared/theme';
 
 export function TestPanel({ onClose }: { onClose: () => void }) {
   const {
@@ -53,14 +46,6 @@ export function TestPanel({ onClose }: { onClose: () => void }) {
     ]);
   }, [unsaved, onClose]);
 
-  useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      requestClose();
-      return true;
-    });
-    return () => sub.remove();
-  }, [requestClose]);
-
   const renderRun = () => {
     if (!run) return <SequenceList onSelect={start} />;
     if (run.finished) return <RunResult run={run} onExit={exitRun} />;
@@ -68,11 +53,7 @@ export function TestPanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <SafeAreaView style={styles.panel} edges={['top']}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Test mode</Text>
-        <Button label="Close" onPress={requestClose} secondary />
-      </View>
+    <TestScreen title="Gesture test" onClose={requestClose}>
       <LivePreview read={readPreview} />
       <ScrollView contentContainerStyle={styles.scroll}>
         <Section>
@@ -101,27 +82,11 @@ export function TestPanel({ onClose }: { onClose: () => void }) {
         </Section>
         {renderRun()}
       </ScrollView>
-    </SafeAreaView>
+    </TestScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  panel: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.sm,
-  },
   scroll: { padding: spacing.md, gap: spacing.md },
-  title: {
-    fontSize: fontSize.lg,
-    fontWeight: fontWeight.semibold,
-    color: colors.text,
-  },
   hint: { fontSize: fontSize.sm, color: colors.textMuted },
 });

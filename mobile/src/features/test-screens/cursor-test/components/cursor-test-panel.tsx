@@ -1,6 +1,4 @@
-import { useEffect } from 'react';
 import {
-  BackHandler,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -8,17 +6,15 @@ import {
   Text,
   View,
 } from 'react-native';
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SettingsForm } from '@/features/test-screens/cursor-test/components/settings-form';
 import { SimScreen } from '@/features/test-screens/cursor-test/components/sim-screen';
 import { useCursorTest } from '@/features/test-screens/cursor-test/use-cursor-test';
 import { LivePreview } from '@/features/test-screens/components/live-preview';
 import { Button } from '@/features/test-screens/components/button';
-import { colors, fontSize, fontWeight, spacing } from '@/shared/theme';
+import { TestScreen } from '@/features/test-screens/components/test-screen';
+import { colors, fontSize, spacing } from '@/shared/theme';
 
 export function CursorTestPanel({ onClose }: { onClose: () => void }) {
   const {
@@ -34,20 +30,8 @@ export function CursorTestPanel({ onClose }: { onClose: () => void }) {
   } = useCursorTest();
   const insets = useSafeAreaInsets();
 
-  useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      onClose();
-      return true;
-    });
-    return () => sub.remove();
-  }, [onClose]);
-
   return (
-    <SafeAreaView style={styles.panel} edges={['top']}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Cursor test</Text>
-        <Button label="Close" onPress={onClose} secondary />
-      </View>
+    <TestScreen title="Cursor test" onClose={onClose}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'android' ? 'height' : undefined}
@@ -80,30 +64,14 @@ export function CursorTestPanel({ onClose }: { onClose: () => void }) {
           <Button label="Reset to defaults" onPress={resetConfig} secondary />
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </TestScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  panel: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.sm,
-  },
   flex: { flex: 1 },
   scroll: { padding: spacing.md, gap: spacing.md },
   commands: { gap: spacing.xs },
-  title: {
-    fontSize: fontSize.lg,
-    fontWeight: fontWeight.semibold,
-    color: colors.text,
-  },
   text: { fontSize: fontSize.md, color: colors.text },
   hint: { fontSize: fontSize.sm, color: colors.textMuted },
   mono: {
