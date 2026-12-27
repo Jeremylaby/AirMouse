@@ -1,4 +1,4 @@
-import type { CursorCommand } from '@/features/cursor/commands';
+import type { CursorCommand } from '@/features/cursor/types';
 import { cursorConfig, type CursorConfig } from '@/features/cursor/config';
 import { gestureConfig } from '@/features/gestures/config';
 import { swingLeftSign } from '@/features/gestures/signs';
