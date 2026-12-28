@@ -5,6 +5,8 @@ const eslintConfigPrettier = require('eslint-config-prettier/flat');
 const checkFile = require('eslint-plugin-check-file');
 const reactNative = require('eslint-plugin-react-native');
 
+const kebab = '+([a-z0-9])*(-+([a-z0-9]))';
+
 const noParentImports = {
   group: ['../*'],
   message: 'Use the @/ alias instead of relative parent imports.',
@@ -97,6 +99,23 @@ module.exports = defineConfig([
         'error',
         { 'src/**/': 'KEBAB_CASE' },
         { ignoreWords: ['__tests__'] },
+      ],
+    },
+  },
+  // Expo Router route names: _layout, +not-found, [param], (group)
+  {
+    files: ['src/app/**/*.{ts,tsx}'],
+    rules: {
+      'check-file/filename-naming-convention': [
+        'error',
+        {
+          '**/*.{ts,tsx}': `@(_layout|\\+${kebab}|\\[?(...)${kebab}\\]|${kebab})`,
+        },
+        { ignoreMiddleExtensions: true },
+      ],
+      'check-file/folder-naming-convention': [
+        'error',
+        { 'src/**/': `@(\\(${kebab}\\)|\\[${kebab}\\]|${kebab})` },
       ],
     },
   },
