@@ -1,9 +1,9 @@
 import * as Haptics from 'expo-haptics';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
-import { createRecorder } from '@/features/test-screens/gesture-test/recorder';
-import { useMotionPreview } from '@/features/test-screens/use-motion-preview';
+import { Recorder } from '@/features/test-screens/gesture-test/recorder';
+import { useGestureSession } from '@/features/test-screens/hooks/use-gesture-session';
 import {
   applyGesture,
   completeStep,
@@ -13,14 +13,11 @@ import {
   type Run,
 } from '@/features/test-screens/gesture-test/run';
 import { gestureConfig } from '@/features/gestures/config';
-import { createGestureEngine } from '@/features/gestures/engine';
 import type { TestRecording } from '@/features/gestures/recording';
-import type { GestureSequence } from '@/features/test-screens/gesture-test/sequences/types';
+import type { GestureSequence } from '@/features/test-screens/gesture-test/sequence-types';
 import type { GestureEvent } from '@/features/gestures/types';
-import { motionConfig } from '@/shared/motion/config';
-import { subscribeMotion } from '@/shared/motion/device-motion';
+import type { MotionSample } from '@/shared/motion/types';
 
-// move to its own file and export it when another file needs it
 function haptic() {
   if (Platform.OS === 'android') {
     void Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Confirm);
@@ -30,10 +27,7 @@ function haptic() {
 }
 
 export function useGestureTest() {
-  const [engine] = useState(() => createGestureEngine(gestureConfig));
-  const [recorder] = useState(createRecorder);
-  const { trackSample, setLastGesture, lastSampleTime, readPreview } =
-    useMotionPreview(engine);
+  const [recorder] = useState(() => new Recorder(gestureConfig));
 
   // ref so the sample callback sees the current run
   const runRef = useRef<Run | null>(null);
@@ -46,8 +40,6 @@ export function useGestureTest() {
     runRef.current = r;
     setRunState(r);
   }, []);
-
-  const now = lastSampleTime;
 
   const stopRecording = useCallback(() => {
     setRecording(false);
@@ -66,7 +58,6 @@ export function useGestureTest() {
 
   const handleGesture = useCallback(
     (gesture: GestureEvent, t: number) => {
-      setLastGesture(gesture);
       const r = runRef.current;
       if (!r || r.finished) return;
       recorder.addGesture(gesture, t);
@@ -78,46 +69,44 @@ export function useGestureTest() {
         setRun(updated);
       }
     },
-    [recorder, finishStep, setRun, setLastGesture],
+    [recorder, finishStep, setRun],
   );
+
+  const handleSample = useCallback(
+    (sample: MotionSample, gestures: GestureEvent[]) => {
+      recorder.addSample(sample);
+      for (const g of gestures) handleGesture(g, sample.t);
+    },
+    [recorder, handleGesture],
+  );
+
+  const { reset, lastSampleTime, readPreview } =
+    useGestureSession(handleSample);
 
   const next = useCallback(() => {
     const r = runRef.current;
-    if (r && !r.finished) finishStep(r, now());
-  }, [finishStep, now]);
-
-  useEffect(() => {
-    const unsubscribe = subscribeMotion(
-      motionConfig.updateIntervalMs,
-      (sample, raw) => {
-        trackSample(sample, raw);
-        recorder.addSample(sample);
-        for (const e of engine.update(sample)) handleGesture(e, sample.t);
-      },
-    );
-    return unsubscribe;
-  }, [engine, recorder, handleGesture, trackSample]);
+    if (r && !r.finished) finishStep(r, lastSampleTime());
+  }, [finishStep, lastSampleTime]);
 
   const start = useCallback(
     (sequence: GestureSequence) => {
-      engine.reset();
-      setLastGesture(null);
-      recorder.beginSequence(sequence.name, now());
+      reset();
+      recorder.beginSequence(sequence.name, lastSampleTime());
       setRun(newRun(sequence));
     },
-    [engine, recorder, setRun, now, setLastGesture],
+    [reset, recorder, setRun, lastSampleTime],
   );
 
   const startRecording = useCallback(() => {
-    engine.reset();
+    reset();
     const sequence = runRef.current?.finished
       ? null
       : (runRef.current?.sequence ?? null);
     if (sequence) setRun(newRun(sequence));
-    recorder.start(sequence?.name ?? null, now());
+    recorder.start(sequence?.name ?? null, lastSampleTime());
     setRecorded(null);
     setRecording(true);
-  }, [engine, recorder, setRun, now]);
+  }, [reset, recorder, setRun, lastSampleTime]);
 
   const toggleRecording = useCallback(() => {
     if (recorder.isActive()) stopRecording();

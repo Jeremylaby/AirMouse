@@ -6,10 +6,9 @@ export type LogEntry =
   { type: 'center' } | { type: 'move'; dx: number; dy: number; n: number };
 
 export function formatEntry(e: LogEntry) {
-  return e.type === 'center'
-    ? 'center'
-    : `move dx=${e.dx.toFixed(1)} dy=${e.dy.toFixed(1)}` +
-        (e.n > 1 ? ` (x${e.n})` : '');
+  if (e.type === 'center') return 'center';
+  const count = e.n > 1 ? ` (x${e.n})` : '';
+  return `move dx=${e.dx.toFixed(1)} dy=${e.dy.toFixed(1)}${count}`;
 }
 
 export function addToLog(

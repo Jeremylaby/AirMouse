@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text } from 'react-native';
+import { Alert, StyleSheet, Text } from 'react-native';
 
 import { Button } from '@/features/test-screens/components/button';
 import { LivePreview } from '@/features/test-screens/components/live-preview';
@@ -9,11 +9,11 @@ import { RunStep } from '@/features/test-screens/gesture-test/components/run-ste
 import { Section } from '@/features/test-screens/gesture-test/components/section';
 import { SequenceList } from '@/features/test-screens/gesture-test/components/sequence-list';
 import { exportRecording } from '@/features/test-screens/gesture-test/export-recording';
-import { useGestureTest } from '@/features/test-screens/gesture-test/use-gesture-test';
+import { useGestureTest } from '@/features/test-screens/gesture-test/hooks/use-gesture-test';
 import type { TestRecording } from '@/features/gestures/recording';
-import { colors, fontSize, spacing } from '@/shared/theme';
+import { typography } from '@/shared/theme';
 
-export function TestPanel({ onClose }: { onClose: () => void }) {
+export function GestureTestPanel({ onClose }: { onClose: () => void }) {
   const {
     readPreview,
     run,
@@ -53,40 +53,40 @@ export function TestPanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <TestScreen title="Gesture test" onClose={requestClose}>
-      <LivePreview read={readPreview} />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <Section>
+    <TestScreen
+      title="Gesture test"
+      onClose={requestClose}
+      pinned={<LivePreview read={readPreview} />}
+    >
+      <Section>
+        <Button
+          label={recording ? 'Stop recording' : 'Record'}
+          onPress={toggleRecording}
+          secondary={!recording}
+        />
+        <Text style={styles.hint}>
+          {recording
+            ? 'Recording. Start a sequence or just move the phone, then stop.'
+            : 'Record raw samples, or a whole sequence run, to JSON.'}
+        </Text>
+        {recorded && !recording && (
           <Button
-            label={recording ? 'Stop recording' : 'Record'}
-            onPress={toggleRecording}
-            secondary={!recording}
+            label={
+              exporting
+                ? 'Exporting…'
+                : `Export ${recorded.sequence} (${recorded.samples.length} samples)`
+            }
+            onPress={exportRecorded}
+            disabled={exporting}
+            secondary
           />
-          <Text style={styles.hint}>
-            {recording
-              ? 'Recording. Start a sequence or just move the phone, then stop.'
-              : 'Record raw samples, or a whole sequence run, to JSON.'}
-          </Text>
-          {recorded && !recording && (
-            <Button
-              label={
-                exporting
-                  ? 'Exporting…'
-                  : `Export ${recorded.sequence} (${recorded.samples.length} samples)`
-              }
-              onPress={exportRecorded}
-              disabled={exporting}
-              secondary
-            />
-          )}
-        </Section>
-        {renderRun()}
-      </ScrollView>
+        )}
+      </Section>
+      {renderRun()}
     </TestScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: { padding: spacing.md, gap: spacing.md },
-  hint: { fontSize: fontSize.sm, color: colors.textMuted },
+  hint: typography.hint,
 });

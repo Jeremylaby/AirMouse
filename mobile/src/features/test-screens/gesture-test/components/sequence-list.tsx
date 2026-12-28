@@ -1,10 +1,10 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { Section } from '@/features/test-screens/gesture-test/components/section';
-import { sequenceSteps } from '@/features/test-screens/gesture-test/run';
-import { gestureSequences } from '@/features/test-screens/gesture-test/sequences/definitions';
-import type { GestureSequence } from '@/features/test-screens/gesture-test/sequences/types';
-import { colors, fontSize, radius, spacing } from '@/shared/theme';
+import { sequenceSteps } from '@/features/test-screens/gesture-test/labels';
+import { gestureSequences } from '@/features/test-screens/gesture-test/sequences';
+import type { GestureSequence } from '@/features/test-screens/gesture-test/sequence-types';
+import { colors, radius, spacing, typography } from '@/shared/theme';
 
 export function SequenceList({
   onSelect,
@@ -29,6 +29,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.surface,
   },
-  text: { fontSize: fontSize.md, color: colors.text },
-  hint: { fontSize: fontSize.sm, color: colors.textMuted },
+  text: typography.text,
+  hint: typography.hint,
 });

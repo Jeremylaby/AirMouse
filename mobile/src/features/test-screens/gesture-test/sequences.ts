@@ -1,4 +1,4 @@
-import type { GestureSequence } from '@/features/test-screens/gesture-test/sequences/types';
+import type { GestureSequence } from '@/features/test-screens/gesture-test/sequence-types';
 import type { GestureEvent } from '@/features/gestures/types';
 
 const shake: GestureEvent = { type: 'shake' };

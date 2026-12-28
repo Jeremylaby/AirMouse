@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { CursorTestPanel } from '@/features/test-screens/cursor-test/components/cursor-test-panel';
-import { TestPanel } from '@/features/test-screens/gesture-test/components/test-panel';
+import { GestureTestPanel } from '@/features/test-screens/gesture-test/components/gesture-test-panel';
 import { FloatingButton } from '@/features/test-screens/components/floating-button';
 import { spacing } from '@/shared/theme';
 
@@ -16,7 +16,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <View style={styles.root}>
-        {panel === 'gesture' && <TestPanel onClose={close} />}
+        {panel === 'gesture' && <GestureTestPanel onClose={close} />}
         {panel === 'cursor' && <CursorTestPanel onClose={close} />}
         {panel === null && (
           <View style={styles.buttons}>

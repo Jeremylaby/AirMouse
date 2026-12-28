@@ -5,7 +5,7 @@ import { SettingRow } from '@/features/test-screens/cursor-test/components/setti
 import {
   fieldStatus,
   parseNumber,
-} from '@/features/test-screens/cursor-test/settings-fields';
+} from '@/features/test-screens/cursor-test/parse-number';
 import { colors, fontSize, radius, spacing } from '@/shared/theme';
 
 export function NumberField({

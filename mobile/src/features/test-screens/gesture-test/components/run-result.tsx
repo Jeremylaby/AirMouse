@@ -2,17 +2,10 @@ import { StyleSheet, Text } from 'react-native';
 
 import { Button } from '@/features/test-screens/components/button';
 import { Section } from '@/features/test-screens/gesture-test/components/section';
-import {
-  stepCount,
-  stepSummary,
-  type Run,
-  type StepSummary,
-} from '@/features/test-screens/gesture-test/run';
-import { colors, fontSize } from '@/shared/theme';
-
-const ResultRow = ({ status, text }: StepSummary) => (
-  <Text style={statusStyles[status]}>{text}</Text>
-);
+import { StatusText } from '@/features/test-screens/gesture-test/components/status-text';
+import { stepSummary } from '@/features/test-screens/gesture-test/labels';
+import { stepCount, type Run } from '@/features/test-screens/gesture-test/run';
+import { typography } from '@/shared/theme';
 
 export function RunResult({ run, onExit }: { run: Run; onExit: () => void }) {
   const ok = run.results.filter((r) => r.passed).length;
@@ -23,7 +16,7 @@ export function RunResult({ run, onExit }: { run: Run; onExit: () => void }) {
         {ok} of {stepCount(run)} steps passed
       </Text>
       {run.results.map((r, i) => (
-        <ResultRow key={i} {...stepSummary(r, i)} />
+        <StatusText key={i} {...stepSummary(r, i)} />
       ))}
       <Button label="Back to list" onPress={onExit} />
     </Section>
@@ -31,14 +24,5 @@ export function RunResult({ run, onExit }: { run: Run; onExit: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  text: { fontSize: fontSize.md, color: colors.text },
-  ok: { fontSize: fontSize.md, color: colors.success },
-  warn: { fontSize: fontSize.md, color: colors.warning },
-  error: { fontSize: fontSize.md, color: colors.danger },
+  text: typography.text,
 });
-
-const statusStyles = {
-  ok: styles.ok,
-  warn: styles.warn,
-  error: styles.error,
-};

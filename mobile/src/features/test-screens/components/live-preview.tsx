@@ -1,25 +1,14 @@
-import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { gestureLabel } from '@/features/gestures/gesture-event';
 import type { Preview } from '@/features/test-screens/types';
+import { usePolledPreview } from '@/features/test-screens/hooks/use-polled-preview';
 import { gravity } from '@/shared/motion/physics';
 import type { Vec3 } from '@/shared/motion/types';
-import { colors, fontSize, fontWeight, spacing } from '@/shared/theme';
-
-const PREVIEW_INTERVAL_MS = 100;
+import { colors, fontWeight, spacing, typography } from '@/shared/theme';
 
 const fmt = (n: number) => n.toFixed(2);
 const vec = (v: Vec3) => `${fmt(v.x)}  ${fmt(v.y)}  ${fmt(v.z)}`;
-
-function usePolledPreview(read: () => Preview) {
-  const [preview, setPreview] = useState(read);
-  useEffect(() => {
-    const timer = setInterval(() => setPreview(read()), PREVIEW_INTERVAL_MS);
-    return () => clearInterval(timer);
-  }, [read]);
-  return preview;
-}
 
 export function LivePreview({ read }: { read: () => Preview }) {
   const preview = usePolledPreview(read);
@@ -58,14 +47,6 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     backgroundColor: colors.surface,
   },
-  main: {
-    fontSize: fontSize.md,
-    fontWeight: fontWeight.semibold,
-    color: colors.text,
-  },
-  mono: {
-    fontSize: fontSize.sm,
-    fontVariant: ['tabular-nums'],
-    color: colors.textMuted,
-  },
+  main: { ...typography.text, fontWeight: fontWeight.semibold },
+  mono: { ...typography.mono, color: colors.textMuted },
 });

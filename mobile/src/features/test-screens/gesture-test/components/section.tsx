@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, fontSize, fontWeight, spacing } from '@/shared/theme';
+import { spacing, typography } from '@/shared/theme';
 
 export function Section({
   title,
@@ -20,9 +20,5 @@ export function Section({
 
 const styles = StyleSheet.create({
   section: { gap: spacing.sm },
-  title: {
-    fontSize: fontSize.lg,
-    fontWeight: fontWeight.semibold,
-    color: colors.text,
-  },
+  title: typography.title,
 });

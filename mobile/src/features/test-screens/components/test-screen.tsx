@@ -1,19 +1,34 @@
 import { useEffect, type ReactNode } from 'react';
-import { BackHandler, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  BackHandler,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 
 import { Button } from '@/features/test-screens/components/button';
-import { colors, fontSize, fontWeight, spacing } from '@/shared/theme';
+import { colors, spacing, typography } from '@/shared/theme';
 
 export function TestScreen({
   title,
   onClose,
+  pinned,
   children,
 }: {
   title: string;
   onClose: () => void;
+  pinned?: ReactNode;
   children: ReactNode;
 }) {
+  const insets = useSafeAreaInsets();
+
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       onClose();
@@ -28,7 +43,22 @@ export function TestScreen({
         <Text style={styles.title}>{title}</Text>
         <Button label="Close" onPress={onClose} secondary />
       </View>
-      {children}
+      {pinned}
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'android' ? 'height' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingBottom: spacing.md + insets.bottom },
+          ]}
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
+        >
+          {children}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -45,9 +75,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.sm,
   },
-  title: {
-    fontSize: fontSize.lg,
-    fontWeight: fontWeight.semibold,
-    color: colors.text,
-  },
+  title: typography.title,
+  flex: { flex: 1 },
+  scroll: { padding: spacing.md, gap: spacing.md },
 });

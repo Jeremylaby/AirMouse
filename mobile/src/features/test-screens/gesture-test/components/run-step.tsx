@@ -8,11 +8,14 @@ import {
   isLastStep,
   stepCount,
   stepNumber,
-  gestureList,
   type Run,
 } from '@/features/test-screens/gesture-test/run';
-import { stepLabel } from '@/features/test-screens/gesture-test/step-label';
-import { colors, fontSize, fontWeight } from '@/shared/theme';
+import { StatusText } from '@/features/test-screens/gesture-test/components/status-text';
+import {
+  extraSummary,
+  stepLabel,
+} from '@/features/test-screens/gesture-test/labels';
+import { fontSize, fontWeight, typography } from '@/shared/theme';
 
 export function RunStep({
   run,
@@ -35,11 +38,7 @@ export function RunStep({
       {!noGesture && (
         <Text style={styles.text}>Moves on by itself when recognized</Text>
       )}
-      {run.extra.length > 0 && (
-        <Text style={run.passed ? styles.warn : styles.error}>
-          {noGesture ? 'Unexpected' : 'Wrong'}: {gestureList(run.extra)}
-        </Text>
-      )}
+      {run.extra.length > 0 && <StatusText {...extraSummary(run)} />}
       {noGesture && (
         <Button label={isLastStep(run) ? 'Finish' : 'Next'} onPress={onNext} />
       )}
@@ -49,12 +48,10 @@ export function RunStep({
 }
 
 const styles = StyleSheet.create({
-  text: { fontSize: fontSize.md, color: colors.text },
+  text: typography.text,
   gesture: {
+    ...typography.text,
     fontSize: fontSize.xl,
     fontWeight: fontWeight.bold,
-    color: colors.text,
   },
-  warn: { fontSize: fontSize.md, color: colors.warning },
-  error: { fontSize: fontSize.md, color: colors.danger },
 });

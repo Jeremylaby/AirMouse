@@ -1,3 +1,5 @@
+import { StyleSheet } from 'react-native';
+
 export const colors = {
   background: '#FFFFFF',
   surface: '#F2F2F7',
@@ -40,6 +42,28 @@ export const fontWeight = {
   bold: '700',
 } as const;
 
-export const theme = { colors, spacing, radius, fontSize, fontWeight } as const;
+export const typography = StyleSheet.create({
+  title: {
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.semibold,
+    color: colors.text,
+  },
+  text: { fontSize: fontSize.md, color: colors.text },
+  hint: { fontSize: fontSize.sm, color: colors.textMuted },
+  mono: {
+    fontSize: fontSize.sm,
+    fontVariant: ['tabular-nums'],
+    color: colors.text,
+  },
+});
+
+export const theme = {
+  colors,
+  spacing,
+  radius,
+  fontSize,
+  fontWeight,
+  typography,
+} as const;
 
 export type Theme = typeof theme;

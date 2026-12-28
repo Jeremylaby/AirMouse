@@ -1,9 +1,8 @@
-import { stepLabel } from '@/features/test-screens/gesture-test/step-label';
-import { gestureLabel, isSameGesture } from '@/features/gestures/gesture-event';
-import type { GestureSequence } from '@/features/test-screens/gesture-test/sequences/types';
+import { isSameGesture } from '@/features/gestures/gesture-event';
+import type { GestureSequence } from '@/features/test-screens/gesture-test/sequence-types';
 import type { GestureEvent } from '@/features/gestures/types';
 
-type StepResult = {
+export type StepResult = {
   expected: GestureEvent | null;
   received: GestureEvent[];
   extra: GestureEvent[];
@@ -31,39 +30,6 @@ function extraGestures(
   received: GestureEvent[],
 ) {
   return received.filter((g) => !expected || !isSameGesture(g, expected));
-}
-
-export function sequenceSteps(sequence: GestureSequence) {
-  return sequence.gestures.map(stepLabel).join(' → ');
-}
-
-export function gestureList(gs: GestureEvent[]) {
-  return gs.map(gestureLabel).join(', ');
-}
-
-export type StepSummary = { status: 'ok' | 'warn' | 'error'; text: string };
-
-function stepStatus(result: StepResult): StepSummary['status'] {
-  if (!result.passed) return 'error';
-  if (result.extra.length > 0) return 'warn';
-  return 'ok';
-}
-
-function stepDetail(result: StepResult, status: StepSummary['status']) {
-  if (status === 'warn')
-    return ` with extra: ${gestureList(result.extra)} (fails replay)`;
-  if (result.received.length > 0)
-    return ` (got: ${gestureList(result.received)})`;
-  return '';
-}
-
-export function stepSummary(result: StepResult, index: number): StepSummary {
-  const status = stepStatus(result);
-  const mark = result.passed ? '✓' : '✗';
-  return {
-    status,
-    text: `${mark} ${index + 1}. ${stepLabel(result.expected)}${stepDetail(result, status)}`,
-  };
 }
 
 export function expectedGesture(run: Run) {

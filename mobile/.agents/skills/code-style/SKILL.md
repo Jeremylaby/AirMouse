@@ -19,6 +19,7 @@ mobile/src/
 
 - Everything for one feature lives in `features/<feature>/`.
 - A feature may group its parts in subfolders (`features/<feature>/<part>/`). Code shared by the parts goes in the feature root.
+- Components go in `components/`, hooks in `hooks/`, next to the code that uses them.
 - No barrel files (`index.ts` that re-exports). Import from the source file via `@/`.
 - Don't export in advance. Export a function, type or constant only when another file imports it.
 - Don't add code that nothing in the branch uses, even if it is planned for later. Add it in the PR where it is first used.

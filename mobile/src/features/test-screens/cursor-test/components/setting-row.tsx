@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, fontSize } from '@/shared/theme';
+import { typography } from '@/shared/theme';
 
 export function SettingRow({
   label,
@@ -24,5 +24,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  label: { fontSize: fontSize.md, color: colors.text },
+  label: typography.text,
 });

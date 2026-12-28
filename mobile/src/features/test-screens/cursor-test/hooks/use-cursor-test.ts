@@ -7,20 +7,17 @@ import {
   type LogEntry,
 } from '@/features/test-screens/cursor-test/command-log';
 import { simScreen } from '@/features/test-screens/cursor-test/sim-screen-size';
-import { useMotionPreview } from '@/features/test-screens/use-motion-preview';
+import { useGestureSession } from '@/features/test-screens/hooks/use-gesture-session';
 import type { CursorCommand } from '@/features/cursor/types';
 import { cursorConfig, type CursorConfig } from '@/features/cursor/config';
 import { createCursorController } from '@/features/cursor/controller';
-import { gestureConfig } from '@/features/gestures/config';
-import { createGestureEngine } from '@/features/gestures/engine';
-import { motionConfig } from '@/shared/motion/config';
-import { subscribeMotion } from '@/shared/motion/device-motion';
+import type { GestureEvent } from '@/features/gestures/types';
+import type { MotionSample } from '@/shared/motion/types';
 
 const STATUS_INTERVAL_MS = 100;
 const clamp = (v: number, max: number) => Math.min(max, Math.max(0, v));
 
 export function useCursorTest() {
-  const [engine] = useState(() => createGestureEngine(gestureConfig));
   const [controller] = useState(() => createCursorController(cursorConfig));
   // desktop px in a ref, not state: samples arrive at ~100 Hz
   const pos = useRef({ x: simScreen.width / 2, y: simScreen.height / 2 });
@@ -28,7 +25,6 @@ export function useCursorTest() {
   const [y] = useState(() => new Animated.Value(0.5));
   const log = useRef<LogEntry[]>([]);
   const mergeMoves = useRef(false);
-  const { trackSample, setLastGesture, readPreview } = useMotionPreview(engine);
 
   const [config, setConfigState] = useState<CursorConfig>(cursorConfig);
   const [busy, setBusy] = useState(false);
@@ -52,30 +48,24 @@ export function useCursorTest() {
     [x, y],
   );
 
+  const handleSample = useCallback(
+    (sample: MotionSample, gestures: GestureEvent[], busy: boolean) => {
+      const cursorCommands = controller.update(sample, { gestures, busy });
+      for (const c of cursorCommands) apply(c);
+    },
+    [apply, controller],
+  );
+
+  const { engine, readPreview } = useGestureSession(handleSample);
+
   useEffect(() => {
-    const unsubscribe = subscribeMotion(
-      motionConfig.updateIntervalMs,
-      (sample, raw) => {
-        trackSample(sample, raw);
-        const events = engine.update(sample);
-        for (const e of events) setLastGesture(e);
-        const cursorCommands = controller.update(sample, {
-          gestures: events,
-          busy: engine.isBusy(),
-        });
-        for (const c of cursorCommands) apply(c);
-      },
-    );
     const timer = setInterval(() => {
       setBusy(engine.isBusy());
       setCommands(log.current.map(formatEntry));
       mergeMoves.current = false;
     }, STATUS_INTERVAL_MS);
-    return () => {
-      unsubscribe();
-      clearInterval(timer);
-    };
-  }, [apply, controller, engine, setLastGesture, trackSample]);
+    return () => clearInterval(timer);
+  }, [engine]);
 
   const setConfig = useCallback(
     (c: CursorConfig) => {
