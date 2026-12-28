@@ -8,7 +8,7 @@ import { Button } from '@/features/test-screens/components/button';
 import { TestScreen } from '@/features/test-screens/components/test-screen';
 import { spacing, typography } from '@/shared/theme';
 
-export function CursorTestPanel({ onClose }: { onClose: () => void }) {
+export function CursorTestScreen() {
   const {
     x,
     y,
@@ -22,7 +22,7 @@ export function CursorTestPanel({ onClose }: { onClose: () => void }) {
   } = useCursorTest();
 
   return (
-    <TestScreen title="Cursor test" onClose={onClose}>
+    <TestScreen>
       <SimScreen x={x} y={y} />
       <View style={styles.commands}>
         <Text style={styles.hint}>Last commands</Text>

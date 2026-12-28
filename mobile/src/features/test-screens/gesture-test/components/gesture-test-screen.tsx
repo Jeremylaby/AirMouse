@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import { Alert, StyleSheet, Text } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, Text } from 'react-native';
 
 import { Button } from '@/features/test-screens/components/button';
 import { LivePreview } from '@/features/test-screens/components/live-preview';
@@ -13,7 +13,7 @@ import { useGestureTest } from '@/features/test-screens/gesture-test/hooks/use-g
 import type { TestRecording } from '@/features/gestures/recording';
 import { typography } from '@/shared/theme';
 
-export function GestureTestPanel({ onClose }: { onClose: () => void }) {
+export function GestureTestScreen() {
   const {
     readPreview,
     run,
@@ -26,7 +26,6 @@ export function GestureTestPanel({ onClose }: { onClose: () => void }) {
   } = useGestureTest();
   const [exported, setExported] = useState<TestRecording | null>(null);
   const [exporting, setExporting] = useState(false);
-  const unsaved = recording || (recorded !== null && recorded !== exported);
 
   const exportRecorded = async () => {
     if (!recorded || exporting) return;
@@ -35,17 +34,6 @@ export function GestureTestPanel({ onClose }: { onClose: () => void }) {
     setExporting(false);
   };
 
-  const requestClose = useCallback(() => {
-    if (!unsaved) {
-      onClose();
-      return;
-    }
-    Alert.alert('Discard recording?', 'It has not been exported.', [
-      { text: 'Keep', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: onClose },
-    ]);
-  }, [unsaved, onClose]);
-
   const renderRun = () => {
     if (!run) return <SequenceList onSelect={start} />;
     if (run.finished) return <RunResult run={run} onExit={exitRun} />;
@@ -53,11 +41,7 @@ export function GestureTestPanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <TestScreen
-      title="Gesture test"
-      onClose={requestClose}
-      pinned={<LivePreview read={readPreview} />}
-    >
+    <TestScreen pinned={<LivePreview read={readPreview} />}>
       <Section>
         <Button
           label={recording ? 'Stop recording' : 'Record'}
