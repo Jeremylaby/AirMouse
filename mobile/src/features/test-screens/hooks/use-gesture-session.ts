@@ -28,7 +28,8 @@ function trackSample(
   raw: DeviceMotionMeasurement,
 ) {
   const dt = latest.sample ? sample.t - latest.sample.t : 0;
-  if (dt > 0) latest.dtMs = smoothDt(latest.dtMs, dt);
+  if (dt > 0 && dt <= motionConfig.maxGapMs)
+    latest.dtMs = smoothDt(latest.dtMs, dt);
   latest.sample = sample;
   latest.raw = raw;
 }
@@ -51,10 +52,8 @@ export function useGestureSession(onSample: OnSample) {
   // Tabs keep inactive screens mounted, and the sensor interval is global.
   useFocusEffect(
     useCallback(() => {
-      // drop state from before the blur so the first dt is not huge
+      // pose and flip timers from before the blur are stale after the gap
       engine.reset();
-      latest.current.sample = null;
-      latest.current.raw = null;
       return subscribeMotion(motionConfig.updateIntervalMs, (sample, raw) => {
         trackSample(latest.current, sample, raw);
         const gestures = engine.update(sample);
