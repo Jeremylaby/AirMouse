@@ -61,6 +61,11 @@ module.exports = defineConfig([
               from: './src/features/test-screens',
               message: 'Features must not import from test-screens/.',
             },
+            {
+              target: './src/features/gestures',
+              from: './src/features/cursor',
+              message: 'gestures/ must not import from cursor/.',
+            },
           ],
         },
       ],

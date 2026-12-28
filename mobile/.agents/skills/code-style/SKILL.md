@@ -38,6 +38,7 @@ ESLint enforces the file and folder names.
 - No import cycles.
 - `shared/` never imports from `features/`.
 - No feature imports from `features/test-screens/`.
+- `gestures/` never imports from `cursor/`.
 
 ESLint enforces these.
 
@@ -72,6 +73,8 @@ Move it up a level only when a second user appears. Create `shared/` folders onl
 - No nested `return` inside the returned JSX, such as a block body in a `map` callback. Extract that markup into a helper component.
 - Event handlers that do more than forward one call are named functions defined at the top of the component, not inline arrows in JSX.
 - Destructure what a hook returns instead of reading fields through a short alias.
+- A hook returns only what its users need. When they call one method of an object, return that method, not the object.
+- Props carry only what the component reads. Pass the fields it needs, not a whole object it uses a small part of, so it re-renders only when those fields change.
 
 ## Styling
 
