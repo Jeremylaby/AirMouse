@@ -1,3 +1,4 @@
+import { useFocusEffect } from 'expo-router';
 import type { DeviceMotionMeasurement } from 'expo-sensors';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -47,19 +48,22 @@ export function useGestureSession(onSample: OnSample) {
     onSampleRef.current = onSample;
   }, [onSample]);
 
-  useEffect(() => {
-    const unsubscribe = subscribeMotion(
-      motionConfig.updateIntervalMs,
-      (sample, raw) => {
+  // Tabs keep inactive screens mounted, and the sensor interval is global.
+  useFocusEffect(
+    useCallback(() => {
+      // drop state from before the blur so the first dt is not huge
+      engine.reset();
+      latest.current.sample = null;
+      latest.current.raw = null;
+      return subscribeMotion(motionConfig.updateIntervalMs, (sample, raw) => {
         trackSample(latest.current, sample, raw);
         const gestures = engine.update(sample);
         latest.current.lastGesture =
           gestures.at(-1) ?? latest.current.lastGesture;
         onSampleRef.current(sample, gestures, engine.isBusy());
-      },
-    );
-    return unsubscribe;
-  }, [engine]);
+      });
+    }, [engine]),
+  );
 
   const reset = useCallback(() => {
     engine.reset();
