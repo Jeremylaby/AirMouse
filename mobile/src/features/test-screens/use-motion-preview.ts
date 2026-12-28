@@ -1,10 +1,10 @@
 import type { DeviceMotionMeasurement } from 'expo-sensors';
 import { useCallback, useRef } from 'react';
 
-import type { Preview } from '@/features/test-screens/components/live-preview';
 import type { GestureEngine } from '@/features/gestures/engine';
 import type { GestureEvent } from '@/features/gestures/types';
-import type { MotionSample } from '@/features/motion/types';
+import type { Preview } from '@/features/test-screens/types';
+import type { MotionSample } from '@/shared/motion/types';
 
 export function useMotionPreview(engine: GestureEngine) {
   // ref, not state: samples arrive at ~100 Hz

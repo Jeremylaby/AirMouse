@@ -56,6 +56,11 @@ module.exports = defineConfig([
               from: './src/features',
               message: 'shared/ must not import from features/.',
             },
+            {
+              target: './src/features/!(test-screens)/**',
+              from: './src/features/test-screens',
+              message: 'Features must not import from test-screens/.',
+            },
           ],
         },
       ],

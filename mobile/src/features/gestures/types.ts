@@ -1,4 +1,4 @@
-import type { MotionSample } from '@/features/motion/types';
+import type { MotionSample } from '@/shared/motion/types';
 
 export type Pose =
   | 'faceUp'

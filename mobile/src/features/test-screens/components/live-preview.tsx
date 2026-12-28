@@ -1,20 +1,11 @@
 import { useEffect, useState } from 'react';
-import type { DeviceMotionMeasurement } from 'expo-sensors';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { gestureLabel } from '@/features/gestures/gesture-event';
-import type { GestureEvent, Pose } from '@/features/gestures/types';
-import { gravity } from '@/features/motion/physics';
-import type { MotionSample, Vec3 } from '@/features/motion/types';
+import type { Preview } from '@/features/test-screens/types';
+import { gravity } from '@/shared/motion/physics';
+import type { Vec3 } from '@/shared/motion/types';
 import { colors, fontSize, fontWeight, spacing } from '@/shared/theme';
-
-export type Preview = {
-  pose: Pose;
-  lastGesture: GestureEvent | null;
-  sample: MotionSample | null;
-  raw: DeviceMotionMeasurement | null;
-  dtMs: number;
-};
 
 const PREVIEW_INTERVAL_MS = 100;
 

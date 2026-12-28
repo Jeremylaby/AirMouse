@@ -36,8 +36,9 @@ ESLint enforces the file and folder names.
 
 - No import cycles.
 - `shared/` never imports from `features/`.
+- No feature imports from `features/test-screens/`.
 
-ESLint enforces both.
+ESLint enforces these.
 
 ## Where code lives
 

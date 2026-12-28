@@ -4,7 +4,7 @@ import { gestureConfig } from '@/features/gestures/config';
 import type { StepRecord, TestRecording } from '@/features/gestures/recording';
 import { isSameGesture } from '@/features/gestures/gesture-event';
 import type { GestureEvent } from '@/features/gestures/types';
-import type { MotionSample } from '@/features/motion/types';
+import type { MotionSample } from '@/shared/motion/types';
 
 const RAW = 'Raw';
 

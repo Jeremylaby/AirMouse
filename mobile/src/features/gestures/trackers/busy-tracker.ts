@@ -1,6 +1,6 @@
 import type { GestureConfig } from '@/features/gestures/config';
-import type { MotionSample } from '@/features/motion/types';
-import { magnitude, rotationRate } from '@/features/motion/physics';
+import type { MotionSample } from '@/shared/motion/types';
+import { magnitude, rotationRate } from '@/shared/motion/physics';
 
 export class BusyTracker {
   private lastActiveT = -Infinity;

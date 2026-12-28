@@ -4,7 +4,7 @@ import type {
   GestureRecognizer,
   Pose,
 } from '@/features/gestures/types';
-import type { MotionSample } from '@/features/motion/types';
+import type { MotionSample } from '@/shared/motion/types';
 
 export class FlipRecognizer implements GestureRecognizer {
   private pose: Pose = 'between';

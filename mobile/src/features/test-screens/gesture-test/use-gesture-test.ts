@@ -17,8 +17,8 @@ import { createGestureEngine } from '@/features/gestures/engine';
 import type { TestRecording } from '@/features/gestures/recording';
 import type { GestureSequence } from '@/features/test-screens/gesture-test/sequences/types';
 import type { GestureEvent } from '@/features/gestures/types';
-import { motionConfig } from '@/features/motion/config';
-import { subscribeMotion } from '@/features/motion/device-motion';
+import { motionConfig } from '@/shared/motion/config';
+import { subscribeMotion } from '@/shared/motion/device-motion';
 
 // move to its own file and export it when another file needs it
 function haptic() {

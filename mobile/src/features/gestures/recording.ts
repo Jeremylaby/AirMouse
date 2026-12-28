@@ -1,6 +1,6 @@
 import type { GestureConfig } from '@/features/gestures/config';
 import type { GestureEvent } from '@/features/gestures/types';
-import type { MotionSample } from '@/features/motion/types';
+import type { MotionSample } from '@/shared/motion/types';
 
 export type StepRecord = {
   index: number;

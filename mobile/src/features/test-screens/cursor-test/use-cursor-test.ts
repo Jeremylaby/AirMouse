@@ -13,8 +13,8 @@ import { cursorConfig, type CursorConfig } from '@/features/cursor/config';
 import { createCursorController } from '@/features/cursor/controller';
 import { gestureConfig } from '@/features/gestures/config';
 import { createGestureEngine } from '@/features/gestures/engine';
-import { motionConfig } from '@/features/motion/config';
-import { subscribeMotion } from '@/features/motion/device-motion';
+import { motionConfig } from '@/shared/motion/config';
+import { subscribeMotion } from '@/shared/motion/device-motion';
 
 const STATUS_INTERVAL_MS = 100;
 const clamp = (v: number, max: number) => Math.min(max, Math.max(0, v));

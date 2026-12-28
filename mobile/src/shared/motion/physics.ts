@@ -1,4 +1,4 @@
-import type { MotionSample, Vec3 } from '@/features/motion/types';
+import type { MotionSample, Vec3 } from '@/shared/motion/types';
 
 // gyro-aided OS estimate, stable during swings unlike raw accG
 export function gravity(s: MotionSample): Vec3 {

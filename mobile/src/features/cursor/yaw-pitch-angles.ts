@@ -1,5 +1,5 @@
 import type { Angles, Rates } from '@/features/cursor/types';
-import { RateToAngle } from '@/features/motion/rate-to-angle';
+import { RateToAngle } from '@/shared/motion/rate-to-angle';
 
 export class YawPitchAngles {
   private readonly yaw: RateToAngle;
