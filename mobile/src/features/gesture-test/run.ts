@@ -43,16 +43,26 @@ export function gestureList(gs: GestureEvent[]) {
 
 export type StepSummary = { status: 'ok' | 'warn' | 'error'; text: string };
 
+function stepStatus(result: StepResult): StepSummary['status'] {
+  if (!result.passed) return 'error';
+  if (result.extra.length > 0) return 'warn';
+  return 'ok';
+}
+
+function stepDetail(result: StepResult, status: StepSummary['status']) {
+  if (status === 'warn')
+    return ` with extra: ${gestureList(result.extra)} (fails replay)`;
+  if (result.received.length > 0)
+    return ` (got: ${gestureList(result.received)})`;
+  return '';
+}
+
 export function stepSummary(result: StepResult, index: number): StepSummary {
-  const warn = result.passed && result.extra.length > 0;
-  const detail = warn
-    ? ` with extra: ${gestureList(result.extra)} (fails replay)`
-    : result.received.length > 0
-      ? ` (got: ${gestureList(result.received)})`
-      : '';
+  const status = stepStatus(result);
+  const mark = result.passed ? '✓' : '✗';
   return {
-    status: !result.passed ? 'error' : warn ? 'warn' : 'ok',
-    text: `${result.passed ? '✓' : '✗'} ${index + 1}. ${stepLabel(result.expected)}${detail}`,
+    status,
+    text: `${mark} ${index + 1}. ${stepLabel(result.expected)}${stepDetail(result, status)}`,
   };
 }
 

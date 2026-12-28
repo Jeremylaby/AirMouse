@@ -1,6 +1,6 @@
 import { StyleSheet, Text } from 'react-native';
 
-import { Button } from '@/features/gesture-test/components/button';
+import { Button } from '@/shared/components/button';
 import { Section } from '@/features/gesture-test/components/section';
 import {
   stepCount,

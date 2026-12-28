@@ -9,8 +9,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/features/gesture-test/components/button';
-import { LivePreview } from '@/features/gesture-test/components/live-preview';
+import { Button } from '@/shared/components/button';
+import { LivePreview } from '@/features/gestures/components/live-preview';
 import { RunResult } from '@/features/gesture-test/components/run-result';
 import { RunStep } from '@/features/gesture-test/components/run-step';
 import { Section } from '@/features/gesture-test/components/section';
@@ -61,6 +61,12 @@ export function TestPanel({ onClose }: { onClose: () => void }) {
     return () => sub.remove();
   }, [requestClose]);
 
+  const renderRun = () => {
+    if (!run) return <SequenceList onSelect={start} />;
+    if (run.finished) return <RunResult run={run} onExit={exitRun} />;
+    return <RunStep run={run} onNext={next} onExit={exitRun} />;
+  };
+
   return (
     <SafeAreaView style={styles.panel} edges={['top']}>
       <View style={styles.header}>
@@ -93,13 +99,7 @@ export function TestPanel({ onClose }: { onClose: () => void }) {
             />
           )}
         </Section>
-        {run?.finished ? (
-          <RunResult run={run} onExit={exitRun} />
-        ) : run ? (
-          <RunStep run={run} onNext={next} onExit={exitRun} />
-        ) : (
-          <SequenceList onSelect={start} />
-        )}
+        {renderRun()}
       </ScrollView>
     </SafeAreaView>
   );

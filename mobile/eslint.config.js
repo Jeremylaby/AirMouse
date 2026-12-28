@@ -30,6 +30,7 @@ module.exports = defineConfig([
       // General
       'no-console': 'warn',
       'prefer-const': 'error',
+      'no-nested-ternary': 'warn',
       'no-var': 'error',
 
       'no-restricted-imports': [
