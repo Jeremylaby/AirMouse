@@ -1,3 +1,4 @@
+import { useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useRef, useState } from 'react';
 import { Platform } from 'react-native';
@@ -107,6 +108,16 @@ export function useGestureTest() {
     setRecorded(null);
     setRecording(true);
   }, [reset, recorder, setRun, lastSampleTime]);
+
+  // the engine is reset on refocus, so a recording cannot span a tab switch
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        if (recorder.isActive()) stopRecording();
+      },
+      [recorder, stopRecording],
+    ),
+  );
 
   const toggleRecording = useCallback(() => {
     if (recorder.isActive()) stopRecording();
