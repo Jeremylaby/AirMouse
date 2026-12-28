@@ -66,7 +66,7 @@ Move it up a level only when a second user appears. Create `shared/` folders onl
 
 ## Components
 
-- One component per file, exported, named like the file.
+- One component per file, exported, named like the file. Route files in `src/app/` are the exception (see "Routes").
 - Small helper components may stay in the same file only when they render markup. They are not exported, use no hooks (no state, no effects) and have no logic.
 - A helper that grows past 25 lines, needs state or logic, or is used by another file goes to its own file.
 - Non-component logic (I/O, calculations) does not live in a component file. It goes in a hook or its own file.
@@ -75,6 +75,11 @@ Move it up a level only when a second user appears. Create `shared/` folders onl
 - Destructure what a hook returns instead of reading fields through a short alias.
 - A hook returns only what its users need. When they call one method of an object, return that method, not the object.
 - Props carry only what the component reads. Pass the fields it needs, not a whole object it uses a small part of, so it re-renders only when those fields change.
+
+## Routes
+
+- Files in `src/app/` are Expo Router routes. Their names follow Expo Router (`_layout`, `[param]`, `(group)`), not the component name.
+- A route only default-exports a screen from `features/`: no logic, no styles. Layouts (`_layout.tsx`) only configure the navigator.
 
 ## Styling
 

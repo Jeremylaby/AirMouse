@@ -10,12 +10,13 @@ Feature based:
 
 - `src/features/<feature>/` – everything for one feature (components, hooks, logic).
 - `src/shared/` – code used by many features (theme, utils, common components).
+- `src/app/` – Expo Router routes. Thin: each route only default-exports a screen from `features/`.
 
 No barrel files (`index.ts` that re-exports). Import directly from the source file. ESLint enforces this.
 
 Tests go in `<feature>/__tests__/` only (ESLint enforces it). See the `code-style` skill (`mobile/.agents/skills/code-style`).
 
-Keep the number of screens minimal. Prefer adding to an existing screen over a new one.
+Navigation uses Expo Router. Keep the number of screens minimal. Prefer adding to an existing screen over a new one.
 
 ## Commands
 
