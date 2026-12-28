@@ -9,14 +9,9 @@ import { YawPitchAngles } from '@/features/cursor/yaw-pitch-angles';
 import { cursorConfig, type CursorConfig } from '@/features/cursor/config';
 import { swingLeftSign } from '@/features/gestures/signs';
 import type { GestureEvent } from '@/features/gestures/types';
-import { motionConfig } from '@/features/motion/config';
-import {
-  dot,
-  gravity,
-  magnitude,
-  rotationRate,
-} from '@/features/motion/physics';
-import type { MotionSample } from '@/features/motion/types';
+import { motionConfig } from '@/shared/motion/config';
+import { dot, gravity, magnitude, rotationRate } from '@/shared/motion/physics';
+import type { MotionSample } from '@/shared/motion/types';
 
 export type CursorController = {
   update(

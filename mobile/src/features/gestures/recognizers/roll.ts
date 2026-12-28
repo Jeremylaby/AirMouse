@@ -1,5 +1,5 @@
 import type { GestureConfig } from '@/features/gestures/config';
-import { RateToAngle } from '@/features/motion/rate-to-angle';
+import { RateToAngle } from '@/shared/motion/rate-to-angle';
 import { rollRightSign } from '@/features/gestures/signs';
 import { GestureGate } from '@/features/gestures/recognizers/gesture-gate';
 import type {
@@ -7,9 +7,9 @@ import type {
   GestureRecognizer,
   Pose,
 } from '@/features/gestures/types';
-import type { MotionConfig } from '@/features/motion/config';
-import type { MotionSample } from '@/features/motion/types';
-import { rotationRate } from '@/features/motion/physics';
+import type { MotionConfig } from '@/shared/motion/config';
+import type { MotionSample } from '@/shared/motion/types';
+import { rotationRate } from '@/shared/motion/physics';
 
 type Pending = {
   dir: number;

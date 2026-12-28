@@ -1,6 +1,6 @@
 ---
 name: code-style
-description: AirMouse mobile code style – feature-based folders, kebab-case file names, component files, styling, import rules, where code and tests go, exports, and when to comment. Use when writing code, tests or fixtures in mobile/, or when asked about /code-style.
+description: AirMouse mobile code style – feature-based folders, kebab-case file names, classes and modules, component files, styling, import rules, where code and tests go, exports, and when to comment. Use when writing code, tests or fixtures in mobile/, or when asked about /code-style.
 ---
 
 # AirMouse code style (mobile)
@@ -18,6 +18,8 @@ mobile/src/
 ```
 
 - Everything for one feature lives in `features/<feature>/`.
+- A feature may group its parts in subfolders (`features/<feature>/<part>/`). Code shared by the parts goes in the feature root.
+- Components go in `components/`, hooks in `hooks/`, next to the code that uses them.
 - No barrel files (`index.ts` that re-exports). Import from the source file via `@/`.
 - Don't export in advance. Export a function, type or constant only when another file imports it.
 - Don't add code that nothing in the branch uses, even if it is planned for later. Add it in the PR where it is first used.
@@ -35,8 +37,10 @@ ESLint enforces the file and folder names.
 
 - No import cycles.
 - `shared/` never imports from `features/`.
+- No feature imports from `features/test-screens/`.
+- `gestures/` never imports from `cursor/`.
 
-ESLint enforces both.
+ESLint enforces these.
 
 ## Where code lives
 
@@ -69,6 +73,8 @@ Move it up a level only when a second user appears. Create `shared/` folders onl
 - No nested `return` inside the returned JSX, such as a block body in a `map` callback. Extract that markup into a helper component.
 - Event handlers that do more than forward one call are named functions defined at the top of the component, not inline arrows in JSX.
 - Destructure what a hook returns instead of reading fields through a short alias.
+- A hook returns only what its users need. When they call one method of an object, return that method, not the object.
+- Props carry only what the component reads. Pass the fields it needs, not a whole object it uses a small part of, so it re-renders only when those fields change.
 
 ## Styling
 

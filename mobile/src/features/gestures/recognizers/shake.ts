@@ -4,8 +4,8 @@ import type {
   GestureEvent,
   GestureRecognizer,
 } from '@/features/gestures/types';
-import type { MotionSample, Vec3 } from '@/features/motion/types';
-import { dot, magnitude } from '@/features/motion/physics';
+import type { MotionSample, Vec3 } from '@/shared/motion/types';
+import { dot, magnitude } from '@/shared/motion/physics';
 
 export class ShakeRecognizer implements GestureRecognizer {
   private readonly gate: GestureGate;

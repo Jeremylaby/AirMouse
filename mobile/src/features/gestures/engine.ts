@@ -10,8 +10,8 @@ import type {
   GestureRecognizer,
   Pose,
 } from '@/features/gestures/types';
-import { motionConfig, type MotionConfig } from '@/features/motion/config';
-import type { MotionSample } from '@/features/motion/types';
+import { motionConfig, type MotionConfig } from '@/shared/motion/config';
+import type { MotionSample } from '@/shared/motion/types';
 
 export type GestureEngine = {
   update(s: MotionSample): GestureEvent[];

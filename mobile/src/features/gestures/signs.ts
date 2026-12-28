@@ -1,5 +1,5 @@
 import type { Pose } from '@/features/gestures/types';
-import type { Vec3 } from '@/features/motion/types';
+import type { Vec3 } from '@/shared/motion/types';
 
 type Axis = keyof Vec3;
 
