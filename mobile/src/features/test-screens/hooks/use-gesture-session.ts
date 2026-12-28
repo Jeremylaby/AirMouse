@@ -1,3 +1,4 @@
+import type { DeviceMotionMeasurement } from 'expo-sensors';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { Preview } from '@/features/test-screens/types';
@@ -8,16 +9,33 @@ import { motionConfig } from '@/shared/motion/config';
 import { subscribeMotion } from '@/shared/motion/device-motion';
 import type { MotionSample } from '@/shared/motion/types';
 
+type Latest = Omit<Preview, 'pose'>;
+
 type OnSample = (
   sample: MotionSample,
   gestures: GestureEvent[],
   busy: boolean,
 ) => void;
 
+function smoothDt(prev: number, dt: number) {
+  return prev === 0 ? dt : prev * 0.95 + dt * 0.05;
+}
+
+function trackSample(
+  latest: Latest,
+  sample: MotionSample,
+  raw: DeviceMotionMeasurement,
+) {
+  const dt = latest.sample ? sample.t - latest.sample.t : 0;
+  if (dt > 0) latest.dtMs = smoothDt(latest.dtMs, dt);
+  latest.sample = sample;
+  latest.raw = raw;
+}
+
 export function useGestureSession(onSample: OnSample) {
   const [engine] = useState(() => createGestureEngine(gestureConfig));
   // ref, not state: samples arrive at ~100 Hz
-  const latest = useRef<Omit<Preview, 'pose'>>({
+  const latest = useRef<Latest>({
     sample: null,
     raw: null,
     dtMs: 0,
@@ -33,13 +51,10 @@ export function useGestureSession(onSample: OnSample) {
     const unsubscribe = subscribeMotion(
       motionConfig.updateIntervalMs,
       (sample, raw) => {
-        const l = latest.current;
-        const dt = l.sample ? sample.t - l.sample.t : 0;
-        if (dt > 0) l.dtMs = l.dtMs === 0 ? dt : l.dtMs * 0.95 + dt * 0.05;
-        l.sample = sample;
-        l.raw = raw;
+        trackSample(latest.current, sample, raw);
         const gestures = engine.update(sample);
-        for (const g of gestures) l.lastGesture = g;
+        latest.current.lastGesture =
+          gestures.at(-1) ?? latest.current.lastGesture;
         onSampleRef.current(sample, gestures, engine.isBusy());
       },
     );
@@ -51,6 +66,8 @@ export function useGestureSession(onSample: OnSample) {
     latest.current.lastGesture = null;
   }, [engine]);
 
+  const isBusy = useCallback(() => engine.isBusy(), [engine]);
+
   const lastSampleTime = useCallback(() => latest.current.sample?.t ?? 0, []);
 
   const readPreview = useCallback(
@@ -58,5 +75,5 @@ export function useGestureSession(onSample: OnSample) {
     [engine],
   );
 
-  return { engine, reset, lastSampleTime, readPreview };
+  return { reset, isBusy, lastSampleTime, readPreview };
 }

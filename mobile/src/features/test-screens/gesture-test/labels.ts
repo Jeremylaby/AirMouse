@@ -7,7 +7,7 @@ import type { GestureSequence } from '@/features/test-screens/gesture-test/seque
 import { gestureLabel } from '@/features/gestures/gesture-event';
 import type { GestureEvent } from '@/features/gestures/types';
 
-export type Status = 'ok' | 'warn' | 'error';
+type Status = 'ok' | 'warn' | 'error';
 
 export type StatusLine = { status: Status; text: string };
 

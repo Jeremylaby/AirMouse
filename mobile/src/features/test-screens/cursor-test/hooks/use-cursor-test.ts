@@ -49,23 +49,26 @@ export function useCursorTest() {
   );
 
   const handleSample = useCallback(
-    (sample: MotionSample, gestures: GestureEvent[], busy: boolean) => {
-      const cursorCommands = controller.update(sample, { gestures, busy });
+    (sample: MotionSample, gestures: GestureEvent[], engineBusy: boolean) => {
+      const cursorCommands = controller.update(sample, {
+        gestures,
+        busy: engineBusy,
+      });
       for (const c of cursorCommands) apply(c);
     },
     [apply, controller],
   );
 
-  const { engine, readPreview } = useGestureSession(handleSample);
+  const { isBusy, readPreview } = useGestureSession(handleSample);
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setBusy(engine.isBusy());
+      setBusy(isBusy());
       setCommands(log.current.map(formatEntry));
       mergeMoves.current = false;
     }, STATUS_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [engine]);
+  }, [isBusy]);
 
   const setConfig = useCallback(
     (c: CursorConfig) => {

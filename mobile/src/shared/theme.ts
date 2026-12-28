@@ -56,14 +56,3 @@ export const typography = StyleSheet.create({
     color: colors.text,
   },
 });
-
-export const theme = {
-  colors,
-  spacing,
-  radius,
-  fontSize,
-  fontWeight,
-  typography,
-} as const;
-
-export type Theme = typeof theme;
