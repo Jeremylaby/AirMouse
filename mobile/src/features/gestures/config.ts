@@ -1,7 +1,6 @@
 export type GestureTrigger = 'once' | 'repeat';
 
 export type GestureConfig = {
-  sensor: { updateIntervalMs: number; maxGapMs: number };
   pose: {
     enterMaxDeg: number;
     exitMaxDeg: number;
@@ -39,10 +38,6 @@ export type GestureConfig = {
 };
 
 export const gestureConfig: GestureConfig = {
-  sensor: {
-    updateIntervalMs: 10,
-    maxGapMs: 100,
-  },
   pose: {
     enterMaxDeg: 45,
     exitMaxDeg: 60,

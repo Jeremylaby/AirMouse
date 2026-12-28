@@ -43,12 +43,22 @@ ESLint enforces both.
 Put a function, hook or component as close as possible to where it is used:
 
 - Used by one file only → keep it inside that file, not exported.
+  Exception: a class with its own state may have its own file even with one user.
 - Used by several files in one feature → its own file in `features/<feature>/`.
 - Used by several features → its own file in the matching `shared/` folder (`components/`, `hooks/`, or a file named after what it does). No `utils/` catch-all.
 
 `types.ts` contains only types. Functions and constants go in their own files.
 
 Move it up a level only when a second user appears. Create `shared/` folders only when something goes in them.
+
+## Classes and modules
+
+- Group what belongs together, like objects in OOP. Its exports are the public API; helpers stay unexported.
+- State and the operations on it → a class with methods named after what they do. Other code uses the methods, never the fields.
+- Operations on a data type without state → one file of functions around that type, not a class.
+- One class or file, one job. A part that does two things becomes two, and the code that used it composes them. No inheritance.
+- A function that runs several steps in a row reads as a list of named steps.
+- No chained ternaries (`a ? b : c ? d : e`). Use `if` with early returns, each returning its concrete value. Handle special cases first the same way, not with sentinel values like `NaN`. ESLint warns on chained ternaries (`no-nested-ternary`).
 
 ## Components
 
