@@ -1,6 +1,6 @@
 ---
 name: code-style
-description: AirMouse mobile code style – feature-based folders, kebab-case file names, component files, styling, import rules, where code and tests go, exports, and when to comment. Use when writing code, tests or fixtures in mobile/, or when asked about /code-style.
+description: AirMouse mobile code style – feature-based folders, kebab-case file names, classes and modules, component files, styling, import rules, where code and tests go, exports, and when to comment. Use when writing code, tests or fixtures in mobile/, or when asked about /code-style.
 ---
 
 # AirMouse code style (mobile)
