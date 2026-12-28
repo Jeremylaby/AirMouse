@@ -1,6 +1,6 @@
+import { usePreventRemove } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, Text } from 'react-native';
-import { usePreventRemove } from 'expo-router';
 
 import { Button } from '@/features/test-screens/components/button';
 import { LivePreview } from '@/features/test-screens/components/live-preview';
@@ -27,6 +27,7 @@ export function GestureTestScreen() {
   } = useGestureTest();
   const [exported, setExported] = useState<TestRecording | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [discarded, setDiscarded] = useState(false);
 
   const exportRecorded = async () => {
     if (!recorded || exporting) return;
@@ -36,7 +37,7 @@ export function GestureTestScreen() {
   };
 
   const hasUnsavedRecording =
-    recording || (recorded !== null && recorded !== exported);
+    !discarded && (recording || (recorded !== null && recorded !== exported));
 
   const confirmDiscard = ({ repeat }: { repeat: () => void }) => {
     Alert.alert('Discard recording?', 'It has not been exported.', [
@@ -45,7 +46,7 @@ export function GestureTestScreen() {
         text: 'Discard',
         style: 'destructive',
         onPress: () => {
-          setExported(recorded);
+          setDiscarded(true);
           repeat();
         },
       },
