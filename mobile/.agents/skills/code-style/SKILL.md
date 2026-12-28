@@ -1,6 +1,6 @@
 ---
 name: code-style
-description: AirMouse mobile code style – feature-based folders, kebab-case file names, component files, styling, import rules, where code and tests go, exports, and when to comment. Use when writing code, tests or fixtures in mobile/, or when asked about /code-style.
+description: AirMouse mobile code style – feature-based folders, kebab-case file names, classes and modules, component files, styling, import rules, where code and tests go, exports, and when to comment. Use when writing code, tests or fixtures in mobile/, or when asked about /code-style.
 ---
 
 # AirMouse code style (mobile)
@@ -51,6 +51,14 @@ Put a function, hook or component as close as possible to where it is used:
 `types.ts` contains only types. Functions and constants go in their own files.
 
 Move it up a level only when a second user appears. Create `shared/` folders only when something goes in them.
+
+## Classes and modules
+
+- Group what belongs together, like objects in OOP. Its exports are the public API; helpers stay unexported.
+- State and the operations on it → a class with methods named after what they do. Other code uses the methods, never the fields.
+- Operations on a data type without state → one file of functions around that type, not a class.
+- One class or file, one job. A part that does two things becomes two, and the code that used it composes them. No inheritance.
+- A function that runs several steps in a row reads as a list of named steps. Handle special cases first with early returns, not sentinel values like `NaN`.
 
 ## Components
 
