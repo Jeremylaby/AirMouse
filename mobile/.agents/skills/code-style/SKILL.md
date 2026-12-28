@@ -58,7 +58,8 @@ Move it up a level only when a second user appears. Create `shared/` folders onl
 - State and the operations on it → a class with methods named after what they do. Other code uses the methods, never the fields.
 - Operations on a data type without state → one file of functions around that type, not a class.
 - One class or file, one job. A part that does two things becomes two, and the code that used it composes them. No inheritance.
-- A function that runs several steps in a row reads as a list of named steps. Handle special cases first with early returns, not sentinel values like `NaN`.
+- A function that runs several steps in a row reads as a list of named steps.
+- No chained ternaries (`a ? b : c ? d : e`). Use `if` with early returns, each returning its concrete value. Handle special cases first the same way, not with sentinel values like `NaN`. ESLint warns on chained ternaries (`no-nested-ternary`).
 
 ## Components
 

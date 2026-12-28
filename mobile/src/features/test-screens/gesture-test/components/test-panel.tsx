@@ -46,6 +46,12 @@ export function TestPanel({ onClose }: { onClose: () => void }) {
     ]);
   }, [unsaved, onClose]);
 
+  const renderRun = () => {
+    if (!run) return <SequenceList onSelect={start} />;
+    if (run.finished) return <RunResult run={run} onExit={exitRun} />;
+    return <RunStep run={run} onNext={next} onExit={exitRun} />;
+  };
+
   return (
     <TestScreen title="Gesture test" onClose={requestClose}>
       <LivePreview read={readPreview} />
@@ -74,13 +80,7 @@ export function TestPanel({ onClose }: { onClose: () => void }) {
             />
           )}
         </Section>
-        {run?.finished ? (
-          <RunResult run={run} onExit={exitRun} />
-        ) : run ? (
-          <RunStep run={run} onNext={next} onExit={exitRun} />
-        ) : (
-          <SequenceList onSelect={start} />
-        )}
+        {renderRun()}
       </ScrollView>
     </TestScreen>
   );
