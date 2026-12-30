@@ -5,6 +5,10 @@ import type { HostOutput, KeyCombo, MouseCommand } from '@/shared/host/types';
 
 type HidModuleEvents = {
   onConnectionChange: (connection: HidConnection) => void;
+  // A host was paired or unpaired
+  onHostsChange: () => void;
+  // code: why the registration failed after start(), null once it works (again)
+  onRegistrationChange: (change: { code: string | null }) => void;
 };
 
 // Implemented in native/HidModule.kt
