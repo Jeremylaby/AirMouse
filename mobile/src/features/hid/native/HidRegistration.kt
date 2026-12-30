@@ -44,7 +44,10 @@ internal class HidRegistration(
 ) {
   interface Listener {
     fun onRegistered()
+
+    // Also called when an attempt to register fails
     fun onUnregistered()
+
     fun onLinkChanged(device: BluetoothDevice, state: Int)
 
     // null when the host must not get this report
@@ -56,9 +59,11 @@ internal class HidRegistration(
   private var callback: Callback? = null
   private var registering: Deferred<Unit>? = null
   private var powerWatch: Job? = null
-  private var isStarted = false
   private var isForeground = true
   private var isRegistered = false
+
+  var isStarted = false
+    private set
 
   // null when not registered
   val hidDevice: BluetoothHidDevice? get() = proxy.value.takeIf { isRegistered }
@@ -107,13 +112,23 @@ internal class HidRegistration(
     }
   }
 
-  private fun renew() {
+  // Does nothing when already registered
+  fun renew() {
     if (isStarted && isForeground) register()
   }
 
   private fun register(): Deferred<Unit> =
     registering?.takeIf { it.isActive }
-      ?: scope.async { registerWithRetries() }.also { registering = it }
+      ?: scope.async { registerOrReport() }.also { registering = it }
+
+  private suspend fun registerOrReport() {
+    try {
+      registerWithRetries()
+    } catch (e: CodedException) {
+      listener.onUnregistered()
+      throw e
+    }
+  }
 
   private suspend fun registerWithRetries() {
     if (isRegistered) return

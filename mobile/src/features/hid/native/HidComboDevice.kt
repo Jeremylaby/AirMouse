@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val CONNECT_TIMEOUT_MS = 15_000L
+private const val KEY_RELEASE_REPEAT_MS = 75L
 
 // The phone as a mouse + keyboard. Sends reports only to the host the user picked.
 // Public methods may be called from any thread; the work runs in order on one dispatcher.
@@ -39,6 +40,7 @@ internal class HidComboDevice(
   private var link: Link? = null
   private var pairingWindow: Job? = null
   private var connectTimeout: Job? = null
+  private var keyReleaseRepeat: Job? = null
 
   @Volatile
   var connection: HidConnection = HidConnection.Disconnected
@@ -97,7 +99,11 @@ internal class HidComboDevice(
   }
 
   fun sendKeys(keys: KeyCombo) {
-    scope.launch { if (isConnected()) keyboard.reportsFor(keys).forEach(::send) }
+    scope.launch {
+      if (!isConnected()) return@launch
+      keyboard.reportsFor(keys).forEach(::send)
+      repeatKeyRelease()
+    }
   }
 
   override fun onRegistered() = connectToPicked()
@@ -127,6 +133,16 @@ internal class HidComboDevice(
     return listOf(mouse.currentReport(), keyboard.currentReport()).find { it.id == id }
   }
 
+  // Android silently drops reports when the link is congested, and a host that missed the release
+  // would repeat the key. Each combo is sent whole, so this can never cut a newer one short.
+  private fun repeatKeyRelease() {
+    keyReleaseRepeat?.cancel()
+    keyReleaseRepeat = scope.launch {
+      delay(KEY_RELEASE_REPEAT_MS)
+      if (isConnected()) send(keyboard.currentReport())
+    }
+  }
+
   private fun shutDown() {
     dropHost()
     registration.stop()
@@ -152,8 +168,7 @@ internal class HidComboDevice(
 
   private fun connectToPicked() {
     val host = pickedHost ?: return
-    // Not registered yet: onRegistered comes back here
-    if (registration.hidDevice == null) return
+    if (!registration.isStarted) return
     if (link == Link(host, BluetoothProfile.STATE_CONNECTED)) {
       setConnection(HidConnection.Connected(host.toHost()))
       return
@@ -172,7 +187,12 @@ internal class HidComboDevice(
   // and onLinkChanged comes back here.
   private fun openLink() {
     val host = pickedHost ?: return
-    val hid = registration.hidDevice ?: return
+    val hid = registration.hidDevice
+    if (hid == null) {
+      // onRegistered, onUnregistered or the connect timeout follows
+      registration.renew()
+      return
+    }
     if (link != null) {
       if (link?.device != host) closeLink()
       return

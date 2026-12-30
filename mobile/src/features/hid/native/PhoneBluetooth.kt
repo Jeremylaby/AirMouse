@@ -13,7 +13,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
-import expo.modules.kotlin.exception.Exceptions
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -31,7 +30,7 @@ internal class PhoneBluetooth private constructor(
 ) {
   fun requireReady() {
     val missing = missingPermissions()
-    if (missing.isNotEmpty()) throw Exceptions.MissingPermissions(*missing.toTypedArray())
+    if (missing.isNotEmpty()) throw MissingPermissionsException(missing)
     if (!adapter.isEnabled) throw BluetoothOffException()
   }
 
