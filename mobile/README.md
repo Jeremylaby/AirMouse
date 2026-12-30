@@ -17,7 +17,7 @@ npm run ios       # build & run debug app on iOS simulator
 npm start         # start Metro only (app already installed)
 ```
 
-Native rebuild (`npm run android` / `npm run ios`) is only needed after adding a native library or changing `app.json`; otherwise `npm start` is enough.
+Native rebuild (`npm run android` / `npm run ios`) is only needed after adding a native library, changing Kotlin files in `src/` or changing `app.json`; otherwise `npm start` is enough.
 
 ## App version
 

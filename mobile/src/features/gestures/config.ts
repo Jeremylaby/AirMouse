@@ -16,6 +16,7 @@ export type GestureConfig = {
     cooldownMs: number;
   };
   flip: { trigger: GestureTrigger; holdDownMs: number; holdUpMs: number };
+  bottomDown: { holdMs: number };
   roll: {
     trigger: GestureTrigger;
     minIntervalMs: number;
@@ -58,6 +59,7 @@ export const gestureConfig: GestureConfig = {
     holdDownMs: 400,
     holdUpMs: 300,
   },
+  bottomDown: { holdMs: 300 }, // added to pose.holdMs
   roll: {
     trigger: 'repeat',
     minIntervalMs: 0,

@@ -9,6 +9,7 @@ Expo changes every SDK. Check the `expo` version in `package.json` and read the 
 Feature based:
 
 - `src/features/<feature>/` – everything for one feature (components, hooks, logic).
+- `src/features/<feature>/native/` – Kotlin [inline modules](https://docs.expo.dev/modules/inline-modules-reference.md). Changes need a native rebuild (`npm run android`).
 - `src/shared/` – code used by many features (theme, utils, common components).
 - `src/app/` – Expo Router routes. Thin: each route only default-exports a screen from `features/`.
 
