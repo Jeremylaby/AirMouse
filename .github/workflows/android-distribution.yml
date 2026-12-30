@@ -80,15 +80,12 @@ jobs:
           ref: ${{ env.COMMIT_SHA }}
 
       # Counts successful runs only, so cancelled and not approved ones leave no gaps.
-      # The offset continues from build 111, the last one numbered by the workflow run:
-      # Android does not install a lower number over a higher one.
       - name: Set build number
         env:
           GH_TOKEN: ${{ github.token }}
-          OFFSET: 95
         run: |
           RELEASED="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android-distribution.yml/runs?status=success&per_page=1" --jq .total_count)"
-          echo "ANDROID_VERSION_CODE=$((RELEASED + OFFSET))" >> "$GITHUB_ENV"
+          echo "ANDROID_VERSION_CODE=$((RELEASED + 1))" >> "$GITHUB_ENV"
 
       - uses: ./.github/actions/setup-android
         with:
