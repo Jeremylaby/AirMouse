@@ -7,7 +7,12 @@ export type GestureConfig = {
     bottomDownEnterMaxDeg: number;
     holdMs: number;
   };
-  busy: { accel: number; rotationRate: number; calmMs: number };
+  busy: {
+    accel: number;
+    rotationRate: number;
+    maxTiltDeg: number;
+    calmMs: number;
+  };
   shake: {
     trigger: GestureTrigger;
     peakAccel: number;
@@ -44,7 +49,12 @@ export const gestureConfig: GestureConfig = {
     bottomDownEnterMaxDeg: 30,
     holdMs: 200,
   },
-  busy: { accel: 8, rotationRate: 400, calmMs: 150 }, // m/s², deg/s
+  busy: {
+    accel: 8, // m/s²
+    rotationRate: 300, // deg/s
+    maxTiltDeg: 75, // from screen up, past it the phone is not pointing
+    calmMs: 150,
+  },
   shake: {
     trigger: 'repeat',
     peakAccel: 12,
