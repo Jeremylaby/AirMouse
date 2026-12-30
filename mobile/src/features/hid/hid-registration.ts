@@ -1,5 +1,5 @@
 import { requestBluetoothPermissions } from '@/features/hid/bluetooth-permissions';
-import type { HidProblem } from '@/features/hid/hid-problem';
+import { hidProblemOf, type HidProblem } from '@/features/hid/hid-problem';
 
 type RegistrationModule = {
   isSupported(): boolean;
@@ -38,8 +38,8 @@ export class HidRegistration {
         if (visit === this.visit) return module.start();
       });
       return 'ready';
-    } catch {
-      return 'startFailed';
+    } catch (error) {
+      return hidProblemOf(error) ?? 'closed';
     }
   }
 

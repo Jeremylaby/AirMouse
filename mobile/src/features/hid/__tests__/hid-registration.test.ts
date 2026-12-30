@@ -6,6 +6,10 @@ jest.mock('@/features/hid/bluetooth-permissions', () => ({
   requestBluetoothPermissions: () => mockRequestPermissions(),
 }));
 
+function codedError(code: string) {
+  return Object.assign(new Error(code), { code });
+}
+
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 function fakeModule() {
@@ -34,14 +38,14 @@ test('reports why it cannot start', async () => {
   mockRequestPermissions.mockResolvedValueOnce(false);
   expect(await new HidRegistration(module).open()).toBe('permissionDenied');
 
-  module.start.mockRejectedValueOnce(new Error('Bluetooth is off'));
-  expect(await new HidRegistration(module).open()).toBe('startFailed');
+  module.start.mockRejectedValueOnce(codedError('ERR_BLUETOOTH_OFF'));
+  expect(await new HidRegistration(module).open()).toBe('bluetoothOff');
 });
 
 test('can be opened again after a failed start', async () => {
   const module = fakeModule();
   const registration = new HidRegistration(module);
-  module.start.mockRejectedValueOnce(new Error('Bluetooth is off'));
+  module.start.mockRejectedValueOnce(codedError('ERR_BLUETOOTH_OFF'));
   await registration.open();
 
   registration.close();
