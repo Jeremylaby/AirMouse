@@ -1,3 +1,4 @@
+import { useKeepAwake } from 'expo-keep-awake';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { HostOsModal } from '@/features/hid/components/host-os-modal';
@@ -25,6 +26,7 @@ export function MouseControl({
   );
   const session = useMouseSession(output, os);
   useConfirmLeave();
+  useKeepAwake();
 
   return (
     <View style={styles.content}>
