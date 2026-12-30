@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { Recorder } from '@/features/test-screens/gesture-test/recorder';
-import { useGestureSession } from '@/features/test-screens/hooks/use-gesture-session';
+import { useMotionSession } from '@/features/test-screens/hooks/use-motion-session';
 import {
   applyGesture,
   completeStep,
@@ -81,8 +81,7 @@ export function useGestureTest() {
     [recorder, handleGesture],
   );
 
-  const { reset, lastSampleTime, readPreview } =
-    useGestureSession(handleSample);
+  const { reset, lastSampleTime, readPreview } = useMotionSession(handleSample);
 
   const next = useCallback(() => {
     const r = runRef.current;

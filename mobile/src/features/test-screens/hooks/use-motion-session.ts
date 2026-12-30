@@ -34,7 +34,7 @@ function trackSample(
   latest.raw = raw;
 }
 
-export function useGestureSession(onSample: OnSample) {
+export function useMotionSession(onSample: OnSample) {
   const [engine] = useState(() => createGestureEngine(gestureConfig));
   // ref, not state: samples arrive at ~100 Hz
   const latest = useRef<Latest>({
