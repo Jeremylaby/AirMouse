@@ -1,14 +1,6 @@
 import type { GestureConfig } from '@/features/gestures/config';
-import { poseAxes } from '@/features/gestures/signs';
 import type { MotionSample } from '@/shared/motion/types';
-import { gravity, magnitude, rotationRate } from '@/shared/motion/physics';
-
-// 0 with the screen up, 180 with the screen down
-function tiltDeg(s: MotionSample): number {
-  const g = gravity(s);
-  const { axis, sign } = poseAxes.faceUp;
-  return (Math.acos((sign * g[axis]) / magnitude(g)) * 180) / Math.PI;
-}
+import { magnitude, rotationRate } from '@/shared/motion/physics';
 
 export class BusyTracker {
   private lastActiveT = -Infinity;
@@ -20,8 +12,7 @@ export class BusyTracker {
     this.t = s.t;
     if (
       magnitude(s.acc) > this.config.accel ||
-      magnitude(rotationRate(s)) > this.config.rotationRate ||
-      tiltDeg(s) > this.config.maxTiltDeg
+      magnitude(rotationRate(s)) > this.config.rotationRate
     )
       this.lastActiveT = s.t;
   }
