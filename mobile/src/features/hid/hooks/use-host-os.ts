@@ -5,12 +5,20 @@ import type { HostOs } from '@/shared/host/types';
 
 const store = new HostOsStore();
 
+// "Not now" holds until the app closes
+const dismissedAddresses = new Set<string>();
+
 export function useHostOs(address: string) {
   const [os, setOs] = useState(() => store.get(address));
-  const [picking, setPicking] = useState(os === null);
+  const [picking, setPicking] = useState(
+    os === null && !dismissedAddresses.has(address),
+  );
 
   const startPicking = useCallback(() => setPicking(true), []);
-  const stopPicking = useCallback(() => setPicking(false), []);
+  const stopPicking = useCallback(() => {
+    dismissedAddresses.add(address);
+    setPicking(false);
+  }, [address]);
 
   const pickOs = useCallback(
     (picked: HostOs) => {

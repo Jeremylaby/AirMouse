@@ -1,23 +1,13 @@
-import type { EventEmitter } from 'expo';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { hidModule } from '@/features/hid/hid-module';
-import type { HidProblem } from '@/features/hid/hid-problem';
+import { hidProblemOf, type HidProblem } from '@/features/hid/hid-problem';
 import { HidRegistration } from '@/features/hid/hid-registration';
 import type { HidConnection, HidHost } from '@/features/hid/types';
 
-type ConnectionEvents = {
-  onConnectionChange: (connection: HidConnection) => void;
-};
-
 type HidStatus = 'starting' | 'ready' | HidProblem;
-
-// the type of hidModule extends the NativeModule constructor, not its instance,
-// so it has no addListener
-const connectionEvents =
-  hidModule as unknown as EventEmitter<ConnectionEvents> | null;
 
 // one for the app, so leaving and coming back quickly stays in order
 const registration = new HidRegistration(hidModule);
@@ -55,7 +45,7 @@ export function useHidConnection() {
   useFocusEffect(
     useCallback(() => {
       if (status !== 'ready') return;
-      const connectionSub = connectionEvents?.addListener(
+      const connectionSub = hidModule?.addListener(
         'onConnectionChange',
         refresh,
       );
@@ -79,8 +69,9 @@ export function useHidConnection() {
     try {
       await hidModule?.startPairing();
       refresh();
-    } catch {
-      setStatus('startFailed');
+    } catch (error) {
+      const problem = hidProblemOf(error);
+      if (problem) setStatus(problem);
     }
   }, [refresh]);
 
