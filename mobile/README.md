@@ -19,6 +19,20 @@ npm start         # start Metro only (app already installed)
 
 Native rebuild (`npm run android` / `npm run ios`) is only needed after adding a native library, changing Kotlin files in `src/` or changing `app.json`; otherwise `npm start` is enough.
 
+## App version
+
+Firebase builds show `x.y.z (n)`. `x.y.z` is the latest `mobile-v*` tag, `n` is the build number: it grows by one with every build released to Firebase. Do not delete old workflow runs, they are what it counts. Local builds use the version from `app.json`.
+
+Merging a PR that changes the app to `main` creates the next tag, based on the label of the PR:
+
+- `version:minor` – `1.5.1` → `1.6.0`
+- `version:patch` – `1.5.1` → `1.5.2`
+- `version:none` or no label – no change
+
+New tickets get `version:minor`, change it on the ticket if needed. A PR to `main` from an `AM-<ticket>` branch copies the label from its ticket, also when it changes later. Other PRs need the label added by hand. Set it before merging.
+
+To set the version by hand, push a tag: `git tag mobile-v2.0.0 && git push origin mobile-v2.0.0`.
+
 ## Linting and formatting
 
 The project uses [ESLint](https://eslint.org) (`eslint.config.js`, based on `eslint-config-expo`) and [Prettier](https://prettier.io) (`.prettierrc`).

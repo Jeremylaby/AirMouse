@@ -1,0 +1,73 @@
+name: Version labels
+
+# The version:* label of a ticket decides how its PR bumps the app version (see app-version.sh).
+# - new ticket: gets version:minor, unless it has a version label or is an epic
+# - new PR to main from AM-<ticket>: gets the version label of the ticket, unless it has its own
+# - version label changed on a ticket: its open PRs to main are updated
+on:
+  issues:
+    types: [opened, labeled, unlabeled]
+  pull_request:
+    types: [opened, reopened]
+    branches: [main]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+# Changing a label sends two events, the last run has to see the final state
+concurrency:
+  group: version-labels-${{ github.event_name }}-${{ github.event.issue.number || github.event.pull_request.number }}-${{ github.event.action == 'opened' }}
+
+jobs:
+  default-label:
+    if: github.event_name == 'issues' && github.event.action == 'opened'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const { issue } = context.payload;
+            const names = issue.labels.map((label) => label.name);
+            if (names.some((name) => name === "Epic" || name.startsWith("version:"))) return;
+            await github.rest.issues.addLabels({
+              ...context.repo,
+              issue_number: issue.number,
+              labels: ["version:minor"],
+            });
+
+  copy-to-pr:
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event.action != 'opened' && startsWith(github.event.label.name, 'version:'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const { repo, payload } = context;
+            const versionLabels = (item) =>
+              item.labels.map((label) => label.name).filter((name) => name.startsWith("version:"));
+            const ticketOf = (pr) => Number(pr.head.ref.match(/^AM-(\d+)(?!\d)/)?.[1]);
+
+            const openedPr = payload.pull_request;
+            if (openedPr && (!ticketOf(openedPr) || versionLabels(openedPr).length > 0)) return;
+
+            const ticket = openedPr ? ticketOf(openedPr) : payload.issue.number;
+            const { data: issue } = await github.rest.issues.get({ ...repo, issue_number: ticket });
+            const wanted = versionLabels(issue);
+
+            const prs = openedPr
+              ? [openedPr]
+              : await github.paginate(github.rest.pulls.list, { ...repo, state: "open", base: "main" });
+
+            for (const pr of prs.filter((pr) => ticketOf(pr) === ticket)) {
+              const current = versionLabels(pr);
+              const missing = wanted.filter((name) => !current.includes(name));
+              if (missing.length > 0) {
+                await github.rest.issues.addLabels({ ...repo, issue_number: pr.number, labels: missing });
+              }
+              for (const name of current.filter((name) => !wanted.includes(name))) {
+                await github.rest.issues.removeLabel({ ...repo, issue_number: pr.number, name });
+              }
+            }
