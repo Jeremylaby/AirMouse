@@ -2,7 +2,7 @@ import { usePreventRemove } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, Text } from 'react-native';
 
-import { Button } from '@/features/test-screens/components/button';
+import { Button } from '@/shared/components/button';
 import { LivePreview } from '@/features/test-screens/components/live-preview';
 import { TestScreen } from '@/features/test-screens/components/test-screen';
 import { RunResult } from '@/features/test-screens/gesture-test/components/run-result';

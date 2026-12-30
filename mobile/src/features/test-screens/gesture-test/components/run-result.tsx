@@ -1,6 +1,6 @@
 import { StyleSheet, Text } from 'react-native';
 
-import { Button } from '@/features/test-screens/components/button';
+import { Button } from '@/shared/components/button';
 import { Section } from '@/features/test-screens/gesture-test/components/section';
 import { StatusText } from '@/features/test-screens/gesture-test/components/status-text';
 import { stepSummary } from '@/features/test-screens/gesture-test/labels';

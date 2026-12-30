@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { gestureLabel } from '@/features/gestures/gesture-event';
-import type { Preview } from '@/features/test-screens/types';
+import type { Preview } from '@/features/gestures/types';
 import { usePolledPreview } from '@/features/test-screens/hooks/use-polled-preview';
 import { gravity } from '@/shared/motion/physics';
 import type { Vec3 } from '@/shared/motion/types';

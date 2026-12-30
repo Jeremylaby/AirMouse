@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { Recorder } from '@/features/test-screens/gesture-test/recorder';
-import { useMotionSession } from '@/features/test-screens/hooks/use-motion-session';
+import { useMotionSession } from '@/features/gestures/hooks/use-motion-session';
 import {
   applyGesture,
   completeStep,
