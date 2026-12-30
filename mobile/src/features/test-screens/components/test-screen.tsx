@@ -1,3 +1,4 @@
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import type { ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
@@ -16,12 +17,15 @@ export function TestScreen({
   pinned?: ReactNode;
   children: ReactNode;
 }) {
+  const headerHeight = useHeaderHeight();
+
   return (
     <View style={styles.screen}>
       {pinned}
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'android' ? 'height' : undefined}
+        keyboardVerticalOffset={headerHeight}
       >
         <ScrollView
           contentContainerStyle={styles.scroll}
