@@ -19,6 +19,16 @@ npm start         # start Metro only (app already installed)
 
 Native rebuild (`npm run android` / `npm run ios`) is only needed after adding a native library or changing `app.json`; otherwise `npm start` is enough.
 
+## App version
+
+CI sets the version of Firebase builds, do not change it by hand. In `1.x.y (n)`:
+
+- `x` – merged PRs from `AM-*` branches,
+- `y` – other PRs merged since the last `AM-*` one,
+- `n` – number of the workflow run.
+
+Only PRs to `main` that change `mobile/` count. Builds from other branches show the version of `main`. Local builds use the version from `app.json`.
+
 ## Linting and formatting
 
 The project uses [ESLint](https://eslint.org) (`eslint.config.js`, based on `eslint-config-expo`) and [Prettier](https://prettier.io) (`.prettierrc`).
