@@ -48,6 +48,9 @@ internal class HidRegistration(
     // Also called when an attempt to register fails
     fun onUnregistered()
 
+    // Registering failed or Bluetooth was turned off
+    fun onFailed(error: CodedException)
+
     fun onLinkChanged(device: BluetoothDevice, state: Int)
 
     // null when the host must not get this report
@@ -108,8 +111,13 @@ internal class HidRegistration(
   private fun watchPower() {
     if (powerWatch?.isActive == true) return
     powerWatch = scope.launch {
-      bluetooth.powerChanges().collect { isOn -> if (isOn) renew() else setUnregistered() }
+      bluetooth.powerChanges().collect { isOn -> if (isOn) renew() else onBluetoothOff() }
     }
+  }
+
+  private fun onBluetoothOff() {
+    setUnregistered()
+    listener.onFailed(BluetoothOffException())
   }
 
   // Does nothing when already registered
@@ -125,8 +133,11 @@ internal class HidRegistration(
     try {
       registerWithRetries()
     } catch (e: CodedException) {
+      // Turning Bluetooth off during an attempt makes it fail in other ways
+      val error = if (bluetooth.isOn) e else BluetoothOffException()
       listener.onUnregistered()
-      throw e
+      listener.onFailed(error)
+      throw error
     }
   }
 

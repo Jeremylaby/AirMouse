@@ -16,6 +16,9 @@ import android.os.Build
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 
 private val HOST_CLASSES = setOf(
   BluetoothClass.Device.Major.COMPUTER,
@@ -28,25 +31,29 @@ internal class PhoneBluetooth private constructor(
   private val context: Context,
   private val adapter: BluetoothAdapter,
 ) {
+  val isOn: Boolean get() = adapter.isEnabled
+
   fun requireReady() {
     val missing = missingPermissions()
     if (missing.isNotEmpty()) throw MissingPermissionsException(missing)
-    if (!adapter.isEnabled) throw BluetoothOffException()
+    if (!isOn) throw BluetoothOffException()
   }
 
   // Emits true when Bluetooth is turned on and false when it is turned off
-  fun powerChanges(): Flow<Boolean> = callbackFlow {
-    val receiver = object : BroadcastReceiver() {
-      override fun onReceive(context: Context, intent: Intent) {
-        when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)) {
-          BluetoothAdapter.STATE_ON -> trySend(true)
-          BluetoothAdapter.STATE_OFF -> trySend(false)
-        }
+  fun powerChanges(): Flow<Boolean> =
+    broadcasts(BluetoothAdapter.ACTION_STATE_CHANGED).mapNotNull { intent ->
+      when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)) {
+        BluetoothAdapter.STATE_ON -> true
+        BluetoothAdapter.STATE_OFF -> false
+        else -> null
       }
     }
-    context.registerReceiver(receiver, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
-    awaitClose { context.unregisterReceiver(receiver) }
-  }
+
+  // Emits when a device was paired or unpaired
+  fun bondChanges(): Flow<Unit> =
+    broadcasts(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+      .filter { it.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR) != BluetoothDevice.BOND_BONDING }
+      .map {}
 
   // Leaves out headphones, watches etc.
   fun bondedHosts(): List<BluetoothDevice> =
@@ -59,6 +66,16 @@ internal class PhoneBluetooth private constructor(
     adapter.getProfileProxy(context, listener, profile)
 
   fun closeProxy(profile: Int, proxy: BluetoothProfile) = adapter.closeProfileProxy(profile, proxy)
+
+  private fun broadcasts(action: String): Flow<Intent> = callbackFlow {
+    val receiver = object : BroadcastReceiver() {
+      override fun onReceive(context: Context, intent: Intent) {
+        trySend(intent)
+      }
+    }
+    context.registerReceiver(receiver, IntentFilter(action))
+    awaitClose { context.unregisterReceiver(receiver) }
+  }
 
   private fun bondedDevices(): Set<BluetoothDevice> =
     if (missingPermissions().isEmpty()) adapter.bondedDevices.orEmpty() else emptySet()

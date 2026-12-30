@@ -9,6 +9,8 @@ import expo.modules.kotlin.modules.ModuleDefinition
 import kotlinx.coroutines.launch
 
 private const val CONNECTION_EVENT = "onConnectionChange"
+private const val HOSTS_EVENT = "onHostsChange"
+private const val REGISTRATION_EVENT = "onRegistrationChange"
 private const val PAIRING_SECONDS = 60
 
 // Expo bridge, see hid-module.ts for the JS side.
@@ -18,7 +20,7 @@ class HidModule : Module() {
   private lateinit var discoverableLauncher: AppContextActivityResultLauncher<Int, Boolean>
 
   override fun definition() = ModuleDefinition {
-    Events(CONNECTION_EVENT)
+    Events(CONNECTION_EVENT, HOSTS_EVENT, REGISTRATION_EVENT)
 
     RegisterActivityContracts {
       discoverableLauncher = registerForActivityResult(DiscoverableContract())
@@ -58,8 +60,18 @@ class HidModule : Module() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
     val context = appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost()
     val bluetooth = PhoneBluetooth.of(context) ?: return null
-    return HidComboDevice(bluetooth) { sendEvent(CONNECTION_EVENT, it.toMap()) }
+    return HidComboDevice(bluetooth, EventSender())
   }
 
   private fun requireDevice() = device ?: throw HidNotSupportedException()
+
+  private inner class EventSender : HidComboDevice.Listener {
+    override fun onConnectionChange(connection: HidConnection) =
+      sendEvent(CONNECTION_EVENT, connection.toMap())
+
+    override fun onHostsChange() = sendEvent(HOSTS_EVENT, emptyMap<String, Any?>())
+
+    override fun onRegistrationChange(errorCode: String?) =
+      sendEvent(REGISTRATION_EVENT, mapOf("code" to errorCode))
+  }
 }

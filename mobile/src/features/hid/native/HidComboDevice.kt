@@ -5,6 +5,7 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothProfile
 import android.os.Build
 import androidx.annotation.RequiresApi
+import expo.modules.kotlin.exception.CodedException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,8 +24,17 @@ private const val KEY_RELEASE_REPEAT_MS = 75L
 @SuppressLint("MissingPermission")
 internal class HidComboDevice(
   private val bluetooth: PhoneBluetooth,
-  onConnectionChange: (HidConnection) -> Unit,
+  listener: Listener,
 ) : HidRegistration.Listener {
+  interface Listener {
+    fun onConnectionChange(connection: HidConnection)
+
+    fun onHostsChange()
+
+    // null when registered
+    fun onRegistrationChange(errorCode: String?)
+  }
+
   // Android's link to a host, picked by the user or not. There is at most one.
   private data class Link(val device: BluetoothDevice, val state: Int)
 
@@ -35,18 +45,22 @@ internal class HidComboDevice(
   private val registration =
     HidRegistration(bluetooth, scope, dispatcher, HidKeyboard.DESCRIPTOR + HidMouse.DESCRIPTOR, this)
 
-  private var notifyChange: ((HidConnection) -> Unit)? = onConnectionChange
+  private var listener: Listener? = listener
   private var pickedHost: BluetoothDevice? = null
   private var link: Link? = null
   private var pairingWindow: Job? = null
   private var connectTimeout: Job? = null
   private var keyReleaseRepeat: Job? = null
+  private var hostsWatch: Job? = null
 
   @Volatile
   var connection: HidConnection = HidConnection.Disconnected
     private set
 
-  suspend fun start() = withContext(dispatcher) { registration.start() }
+  suspend fun start() = withContext(dispatcher) {
+    watchHosts()
+    registration.start()
+  }
 
   fun stop() {
     scope.launch { shutDown() }
@@ -54,7 +68,7 @@ internal class HidComboDevice(
 
   fun destroy() {
     scope.launch {
-      notifyChange = null
+      listener = null
       shutDown()
       scope.cancel()
     }
@@ -106,11 +120,18 @@ internal class HidComboDevice(
     }
   }
 
-  override fun onRegistered() = connectToPicked()
+  override fun onRegistered() {
+    listener?.onRegistrationChange(null)
+    connectToPicked()
+  }
 
   override fun onUnregistered() {
     link = null
     setConnection(HidConnection.Disconnected)
+  }
+
+  override fun onFailed(error: CodedException) {
+    listener?.onRegistrationChange(error.code)
   }
 
   override fun onLinkChanged(device: BluetoothDevice, state: Int) {
@@ -143,7 +164,15 @@ internal class HidComboDevice(
     }
   }
 
+  private fun watchHosts() {
+    if (hostsWatch?.isActive == true) return
+    hostsWatch = scope.launch {
+      bluetooth.bondChanges().collect { listener?.onHostsChange() }
+    }
+  }
+
   private fun shutDown() {
+    hostsWatch?.cancel()
     dropHost()
     registration.stop()
   }
@@ -215,7 +244,7 @@ internal class HidComboDevice(
     connectTimeout?.cancel()
     if (next == connection) return
     connection = next
-    notifyChange?.invoke(next)
+    listener?.onConnectionChange(next)
   }
 
   private fun isConnected() = connection is HidConnection.Connected
