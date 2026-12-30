@@ -1,0 +1,213 @@
+package com.jeremylaby.airmouse.hid
+
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothProfile
+import android.os.Build
+import androidx.annotation.RequiresApi
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private const val CONNECT_TIMEOUT_MS = 15_000L
+
+// The phone as a mouse + keyboard. Sends reports only to the host the user picked.
+// Public methods may be called from any thread; the work runs in order on one dispatcher.
+@RequiresApi(Build.VERSION_CODES.P)
+@SuppressLint("MissingPermission")
+internal class HidComboDevice(
+  private val bluetooth: PhoneBluetooth,
+  onConnectionChange: (HidConnection) -> Unit,
+) : HidRegistration.Listener {
+  // Android's link to a host, picked by the user or not. There is at most one.
+  private data class Link(val device: BluetoothDevice, val state: Int)
+
+  private val dispatcher = Dispatchers.IO.limitedParallelism(1)
+  private val scope = CoroutineScope(SupervisorJob() + dispatcher)
+  private val mouse = HidMouse()
+  private val keyboard = HidKeyboard()
+  private val registration =
+    HidRegistration(bluetooth, scope, dispatcher, HidKeyboard.DESCRIPTOR + HidMouse.DESCRIPTOR, this)
+
+  private var notifyChange: ((HidConnection) -> Unit)? = onConnectionChange
+  private var pickedHost: BluetoothDevice? = null
+  private var link: Link? = null
+  private var pairingWindow: Job? = null
+  private var connectTimeout: Job? = null
+
+  @Volatile
+  var connection: HidConnection = HidConnection.Disconnected
+    private set
+
+  suspend fun start() = withContext(dispatcher) { registration.start() }
+
+  fun stop() {
+    scope.launch { shutDown() }
+  }
+
+  fun destroy() {
+    scope.launch {
+      notifyChange = null
+      shutDown()
+      scope.cancel()
+    }
+  }
+
+  fun onForeground() {
+    scope.launch { registration.onForeground() }
+  }
+
+  fun onBackground() {
+    scope.launch {
+      releaseButtons()
+      registration.onBackground()
+    }
+  }
+
+  fun bondedHosts(): List<HidHost> = bluetooth.bondedHosts().map { it.toHost() }
+
+  fun openPairing(seconds: Int) {
+    scope.launch {
+      dropHost()
+      pairingWindow = scope.launch { delay(seconds * 1000L) }
+    }
+  }
+
+  fun connect(address: String) {
+    scope.launch {
+      val host = bluetooth.bondedDevice(address) ?: return@launch
+      closePairing()
+      if (host != pickedHost) releaseButtons()
+      pickedHost = host
+      connectToPicked()
+    }
+  }
+
+  fun disconnect() {
+    scope.launch { dropHost() }
+  }
+
+  fun sendMouse(command: MouseCommand) {
+    scope.launch { if (isConnected()) mouse.reportsFor(command).forEach(::send) }
+  }
+
+  fun sendKeys(keys: KeyCombo) {
+    scope.launch { if (isConnected()) keyboard.reportsFor(keys).forEach(::send) }
+  }
+
+  override fun onRegistered() = connectToPicked()
+
+  override fun onUnregistered() {
+    link = null
+    setConnection(HidConnection.Disconnected)
+  }
+
+  override fun onLinkChanged(device: BluetoothDevice, state: Int) {
+    val wasClosing = link?.state == BluetoothProfile.STATE_DISCONNECTING
+    link = Link(device, state).takeIf { state != BluetoothProfile.STATE_DISCONNECTED }
+    if (state == BluetoothProfile.STATE_CONNECTED) pickIfPairing(device)
+
+    val isConnecting = connection is HidConnection.Connecting
+    when {
+      state == BluetoothProfile.STATE_CONNECTED && device == pickedHost ->
+        setConnection(HidConnection.Connected(device.toHost()))
+      // The previous link was in the way
+      isConnecting && (wasClosing || device != pickedHost) -> openLink()
+      state == BluetoothProfile.STATE_DISCONNECTED -> setConnection(HidConnection.Disconnected)
+    }
+  }
+
+  override fun currentReport(device: BluetoothDevice, id: Int): HidReport? {
+    if (device != pickedHost) return null
+    return listOf(mouse.currentReport(), keyboard.currentReport()).find { it.id == id }
+  }
+
+  private fun shutDown() {
+    dropHost()
+    registration.stop()
+  }
+
+  private fun dropHost() {
+    closePairing()
+    releaseButtons()
+    pickedHost = null
+    closeLink()
+    setConnection(HidConnection.Disconnected)
+  }
+
+  private fun pickIfPairing(device: BluetoothDevice) {
+    if (pairingWindow?.isActive != true || device.bondState == BluetoothDevice.BOND_NONE) return
+    closePairing()
+    pickedHost = device
+  }
+
+  private fun closePairing() {
+    pairingWindow?.cancel()
+  }
+
+  private fun connectToPicked() {
+    val host = pickedHost ?: return
+    // Not registered yet: onRegistered comes back here
+    if (registration.hidDevice == null) return
+    if (link == Link(host, BluetoothProfile.STATE_CONNECTED)) {
+      setConnection(HidConnection.Connected(host.toHost()))
+      return
+    }
+    setConnection(HidConnection.Connecting(host.toHost()))
+    connectTimeout = scope.launch {
+      delay(CONNECT_TIMEOUT_MS)
+      closeLink()
+      link = null
+      setConnection(HidConnection.Disconnected)
+    }
+    openLink()
+  }
+
+  // Android ignores a connect while another link is open, so that one is closed first
+  // and onLinkChanged comes back here.
+  private fun openLink() {
+    val host = pickedHost ?: return
+    val hid = registration.hidDevice ?: return
+    if (link != null) {
+      if (link?.device != host) closeLink()
+      return
+    }
+    if (hid.connect(host)) {
+      link = Link(host, BluetoothProfile.STATE_CONNECTING)
+    } else {
+      setConnection(HidConnection.Disconnected)
+    }
+  }
+
+  private fun closeLink() {
+    val device = link?.device ?: return
+    registration.hidDevice?.disconnect(device)
+    link = Link(device, BluetoothProfile.STATE_DISCONNECTING)
+  }
+
+  private fun setConnection(next: HidConnection) {
+    if (next !is HidConnection.Connected) mouse.releaseAll()
+    connectTimeout?.cancel()
+    if (next == connection) return
+    connection = next
+    notifyChange?.invoke(next)
+  }
+
+  private fun isConnected() = connection is HidConnection.Connected
+
+  private fun releaseButtons() {
+    if (isConnected() && mouse.hasHeldButtons) send(mouse.releaseAll())
+  }
+
+  private fun send(report: HidReport) {
+    registration.hidDevice?.sendReport(pickedHost, report.id, report.data)
+  }
+}
+
+@SuppressLint("MissingPermission")
+private fun BluetoothDevice.toHost() = HidHost(address, name ?: address)
