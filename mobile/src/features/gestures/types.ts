@@ -13,6 +13,7 @@ export type Pose =
 
 export type GestureEvent =
   | { type: 'shake' }
+  | { type: 'bottomDown' }
   | { type: 'flip'; direction: 'down' | 'up' }
   | { type: 'roll'; direction: 'left' | 'right' }
   | { type: 'swing'; direction: 'left' | 'right' };
