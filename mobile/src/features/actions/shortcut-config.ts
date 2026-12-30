@@ -13,6 +13,8 @@ export const shortcutConfig: Record<HostOs, Record<HostAction, KeyCombo>> = {
     copy: { modifiers: ['meta'], key: 'c' },
     paste: { modifiers: ['meta'], key: 'v' },
     screenshot: { modifiers: ['meta', 'shift'], key: '3' },
+    arrowLeft: { modifiers: [], key: 'left' },
+    arrowRight: { modifiers: [], key: 'right' },
   },
   windows: {
     overview: { modifiers: ['meta'], key: 'tab' },
@@ -25,5 +27,7 @@ export const shortcutConfig: Record<HostOs, Record<HostAction, KeyCombo>> = {
     copy: { modifiers: ['ctrl'], key: 'c' },
     paste: { modifiers: ['ctrl'], key: 'v' },
     screenshot: { modifiers: ['meta'], key: 'printScreen' },
+    arrowLeft: { modifiers: [], key: 'left' },
+    arrowRight: { modifiers: [], key: 'right' },
   },
 };

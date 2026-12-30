@@ -4,8 +4,13 @@ import type { GestureEvent } from '@/features/gestures/types';
 const shake: GestureEvent = { type: 'shake' };
 const flipUp: GestureEvent = { type: 'flip', direction: 'up' };
 const bottomDown: GestureEvent = { type: 'bottomDown' };
-const swingLeft: GestureEvent = { type: 'swing', direction: 'left' };
-const swingRight: GestureEvent = { type: 'swing', direction: 'right' };
+
+function swing(
+  direction: 'left' | 'right',
+  options: { side: 'left' | 'right' },
+): GestureEvent {
+  return { type: 'swing', direction, ...options };
+}
 
 export const gestureActionConfig: GestureActionConfig = {
   motion: [
@@ -13,9 +18,12 @@ export const gestureActionConfig: GestureActionConfig = {
     { sequence: [flipUp], action: 'recenter' },
     { sequence: [shake], action: 'switchApp' },
     { sequence: [bottomDown], action: 'screenshot' },
-    // Only with the phone on its side, so after a roll. The roll itself has no action.
-    { sequence: [swingLeft], action: 'nextDesktop' },
-    { sequence: [swingRight], action: 'previousDesktop' },
+    // after a roll left, which has no action itself
+    { sequence: [swing('left', { side: 'left' })], action: 'nextDesktop' },
+    { sequence: [swing('right', { side: 'left' })], action: 'previousDesktop' },
+    // after a roll right, e.g. to change slides
+    { sequence: [swing('left', { side: 'right' })], action: 'arrowLeft' },
+    { sequence: [swing('right', { side: 'right' })], action: 'arrowRight' },
   ],
   swipes: {
     up: 'paste',
