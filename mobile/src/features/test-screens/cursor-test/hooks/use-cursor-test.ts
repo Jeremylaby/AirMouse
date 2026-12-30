@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { Animated } from 'react-native';
 
 import {
@@ -7,7 +8,7 @@ import {
   type LogEntry,
 } from '@/features/test-screens/cursor-test/command-log';
 import { simScreen } from '@/features/test-screens/cursor-test/sim-screen-size';
-import { useGestureSession } from '@/features/test-screens/hooks/use-gesture-session';
+import { useMotionSession } from '@/features/test-screens/hooks/use-motion-session';
 import type { CursorCommand } from '@/features/cursor/types';
 import { cursorConfig, type CursorConfig } from '@/features/cursor/config';
 import { createCursorController } from '@/features/cursor/controller';
@@ -59,16 +60,18 @@ export function useCursorTest() {
     [apply, controller],
   );
 
-  const { isBusy, readPreview } = useGestureSession(handleSample);
+  const { isBusy, readPreview } = useMotionSession(handleSample);
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setBusy(isBusy());
-      setCommands(log.current.map(formatEntry));
-      mergeMoves.current = false;
-    }, STATUS_INTERVAL_MS);
-    return () => clearInterval(timer);
-  }, [isBusy]);
+  useFocusEffect(
+    useCallback(() => {
+      const timer = setInterval(() => {
+        setBusy(isBusy());
+        setCommands(log.current.map(formatEntry));
+        mergeMoves.current = false;
+      }, STATUS_INTERVAL_MS);
+      return () => clearInterval(timer);
+    }, [isBusy]),
+  );
 
   const setConfig = useCallback(
     (c: CursorConfig) => {

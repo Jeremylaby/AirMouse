@@ -8,7 +8,7 @@ import { Button } from '@/features/test-screens/components/button';
 import { TestScreen } from '@/features/test-screens/components/test-screen';
 import { spacing, typography } from '@/shared/theme';
 
-export function CursorTestPanel({ onClose }: { onClose: () => void }) {
+export function CursorTestScreen() {
   const {
     x,
     y,
@@ -21,20 +21,21 @@ export function CursorTestPanel({ onClose }: { onClose: () => void }) {
     center,
   } = useCursorTest();
 
+  const renderCommands = () => {
+    if (commands.length === 0) return <Text style={styles.mono}>-</Text>;
+    return commands.map((c, i) => (
+      <Text key={i} style={styles.mono}>
+        {c}
+      </Text>
+    ));
+  };
+
   return (
-    <TestScreen title="Cursor test" onClose={onClose}>
+    <TestScreen>
       <SimScreen x={x} y={y} />
       <View style={styles.commands}>
         <Text style={styles.hint}>Last commands</Text>
-        {commands.length === 0 ? (
-          <Text style={styles.mono}>-</Text>
-        ) : (
-          commands.map((c, i) => (
-            <Text key={i} style={styles.mono}>
-              {c}
-            </Text>
-          ))
-        )}
+        {renderCommands()}
       </View>
       <Button label="Center" onPress={center} secondary />
       <LivePreview read={readPreview} />

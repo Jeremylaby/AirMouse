@@ -14,6 +14,10 @@
       "package": "com.jeremylaby.airmouse",
       "permissions": ["android.permission.HIGH_SAMPLING_RATE_SENSORS"]
     },
-    "plugins": ["expo-sharing"]
+    "plugins": ["expo-sharing", "expo-router"],
+    "scheme": "airmouse",
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }

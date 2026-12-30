@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { usePreventRemove } from 'expo-router';
+import { useState } from 'react';
 import { Alert, StyleSheet, Text } from 'react-native';
 
 import { Button } from '@/features/test-screens/components/button';
@@ -13,7 +14,7 @@ import { useGestureTest } from '@/features/test-screens/gesture-test/hooks/use-g
 import type { TestRecording } from '@/features/gestures/recording';
 import { typography } from '@/shared/theme';
 
-export function GestureTestPanel({ onClose }: { onClose: () => void }) {
+export function GestureTestScreen() {
   const {
     readPreview,
     run,
@@ -26,7 +27,7 @@ export function GestureTestPanel({ onClose }: { onClose: () => void }) {
   } = useGestureTest();
   const [exported, setExported] = useState<TestRecording | null>(null);
   const [exporting, setExporting] = useState(false);
-  const unsaved = recording || (recorded !== null && recorded !== exported);
+  const [discarded, setDiscarded] = useState(false);
 
   const exportRecorded = async () => {
     if (!recorded || exporting) return;
@@ -35,16 +36,24 @@ export function GestureTestPanel({ onClose }: { onClose: () => void }) {
     setExporting(false);
   };
 
-  const requestClose = useCallback(() => {
-    if (!unsaved) {
-      onClose();
-      return;
-    }
+  const hasUnsavedRecording =
+    !discarded && (recording || (recorded !== null && recorded !== exported));
+
+  const confirmDiscard = ({ repeat }: { repeat: () => void }) => {
     Alert.alert('Discard recording?', 'It has not been exported.', [
       { text: 'Keep', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: onClose },
+      {
+        text: 'Discard',
+        style: 'destructive',
+        onPress: () => {
+          setDiscarded(true);
+          repeat();
+        },
+      },
     ]);
-  }, [unsaved, onClose]);
+  };
+
+  usePreventRemove(hasUnsavedRecording, confirmDiscard);
 
   const renderRun = () => {
     if (!run) return <SequenceList onSelect={start} />;
@@ -53,11 +62,7 @@ export function GestureTestPanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <TestScreen
-      title="Gesture test"
-      onClose={requestClose}
-      pinned={<LivePreview read={readPreview} />}
-    >
+    <TestScreen pinned={<LivePreview read={readPreview} />}>
       <Section>
         <Button
           label={recording ? 'Stop recording' : 'Record'}

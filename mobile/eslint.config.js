@@ -100,6 +100,11 @@ module.exports = defineConfig([
       ],
     },
   },
+  // Expo Router layout files
+  {
+    files: ['src/app/**/_layout.tsx'],
+    rules: { 'check-file/filename-naming-convention': 'off' },
+  },
   // Tests only in <feature>/__tests__/
   {
     files: ['**/*.{test,spec}.{ts,tsx}'],
