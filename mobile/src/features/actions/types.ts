@@ -12,7 +12,10 @@ export type HostAction =
   | 'previousDesktop'
   | 'switchApp'
   | 'back'
-  | 'forward';
+  | 'forward'
+  | 'copy'
+  | 'paste'
+  | 'screenshot';
 
 export type Action = AppAction | HostAction;
 
