@@ -10,6 +10,9 @@ export const shortcutConfig: Record<HostOs, Record<HostAction, KeyCombo>> = {
     switchApp: { modifiers: ['meta'], key: 'tab' },
     back: { modifiers: ['meta'], key: 'leftBracket' },
     forward: { modifiers: ['meta'], key: 'rightBracket' },
+    copy: { modifiers: ['meta'], key: 'c' },
+    paste: { modifiers: ['meta'], key: 'v' },
+    screenshot: { modifiers: ['meta', 'shift'], key: '3' },
   },
   windows: {
     overview: { modifiers: ['meta'], key: 'tab' },
@@ -19,5 +22,8 @@ export const shortcutConfig: Record<HostOs, Record<HostAction, KeyCombo>> = {
     switchApp: { modifiers: ['alt'], key: 'tab' },
     back: { modifiers: ['alt'], key: 'left' },
     forward: { modifiers: ['alt'], key: 'right' },
+    copy: { modifiers: ['ctrl'], key: 'c' },
+    paste: { modifiers: ['ctrl'], key: 'v' },
+    screenshot: { modifiers: ['meta'], key: 'printScreen' },
   },
 };
