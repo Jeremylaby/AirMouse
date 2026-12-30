@@ -1,3 +1,4 @@
+import { useFocusEffect } from 'expo-router';
 import type { DeviceMotionMeasurement } from 'expo-sensors';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -27,12 +28,13 @@ function trackSample(
   raw: DeviceMotionMeasurement,
 ) {
   const dt = latest.sample ? sample.t - latest.sample.t : 0;
-  if (dt > 0) latest.dtMs = smoothDt(latest.dtMs, dt);
+  if (dt > 0 && dt <= motionConfig.maxGapMs)
+    latest.dtMs = smoothDt(latest.dtMs, dt);
   latest.sample = sample;
   latest.raw = raw;
 }
 
-export function useGestureSession(onSample: OnSample) {
+export function useMotionSession(onSample: OnSample) {
   const [engine] = useState(() => createGestureEngine(gestureConfig));
   // ref, not state: samples arrive at ~100 Hz
   const latest = useRef<Latest>({
@@ -47,19 +49,20 @@ export function useGestureSession(onSample: OnSample) {
     onSampleRef.current = onSample;
   }, [onSample]);
 
-  useEffect(() => {
-    const unsubscribe = subscribeMotion(
-      motionConfig.updateIntervalMs,
-      (sample, raw) => {
+  // Tabs keep inactive screens mounted, and the sensor interval is global.
+  useFocusEffect(
+    useCallback(() => {
+      // pose and flip timers from before the blur are stale after the gap
+      engine.reset();
+      return subscribeMotion(motionConfig.updateIntervalMs, (sample, raw) => {
         trackSample(latest.current, sample, raw);
         const gestures = engine.update(sample);
         latest.current.lastGesture =
           gestures.at(-1) ?? latest.current.lastGesture;
         onSampleRef.current(sample, gestures, engine.isBusy());
-      },
-    );
-    return unsubscribe;
-  }, [engine]);
+      });
+    }, [engine]),
+  );
 
   const reset = useCallback(() => {
     engine.reset();

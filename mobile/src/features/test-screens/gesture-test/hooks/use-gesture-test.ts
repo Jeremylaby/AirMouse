@@ -1,9 +1,10 @@
+import { useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { Recorder } from '@/features/test-screens/gesture-test/recorder';
-import { useGestureSession } from '@/features/test-screens/hooks/use-gesture-session';
+import { useMotionSession } from '@/features/test-screens/hooks/use-motion-session';
 import {
   applyGesture,
   completeStep,
@@ -80,8 +81,7 @@ export function useGestureTest() {
     [recorder, handleGesture],
   );
 
-  const { reset, lastSampleTime, readPreview } =
-    useGestureSession(handleSample);
+  const { reset, lastSampleTime, readPreview } = useMotionSession(handleSample);
 
   const next = useCallback(() => {
     const r = runRef.current;
@@ -107,6 +107,16 @@ export function useGestureTest() {
     setRecorded(null);
     setRecording(true);
   }, [reset, recorder, setRun, lastSampleTime]);
+
+  // the engine is reset on refocus, so a recording cannot span a tab switch
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        if (recorder.isActive()) stopRecording();
+      },
+      [recorder, stopRecording],
+    ),
+  );
 
   const toggleRecording = useCallback(() => {
     if (recorder.isActive()) stopRecording();
