@@ -8,11 +8,11 @@ export type CursorConfig = {
 };
 
 export const cursorConfig: CursorConfig = {
-  sensitivity: 20,
+  sensitivity: 30,
   deadzone: 3,
   smoothing: 0.5,
   invertX: false,
   invertY: false,
-  // off until the engine busy thresholds are tuned, they trip on normal pointing
-  freezeWhenBusy: false,
+  // very fast pointing also counts as busy, see gestureConfig.busy
+  freezeWhenBusy: true,
 };

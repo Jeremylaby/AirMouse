@@ -34,8 +34,9 @@ export class FlipRecognizer implements GestureRecognizer {
     return event;
   }
 
+  // also the whole time between a flip down and a flip up
   isBusy(): boolean {
-    return this.pendingEvent() !== null;
+    return this.face === 'down' || this.pendingEvent() !== null;
   }
 
   reset(): void {

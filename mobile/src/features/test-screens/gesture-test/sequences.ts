@@ -4,6 +4,7 @@ import type { GestureEvent } from '@/features/gestures/types';
 const shake: GestureEvent = { type: 'shake' };
 const flipDown: GestureEvent = { type: 'flip', direction: 'down' };
 const flipUp: GestureEvent = { type: 'flip', direction: 'up' };
+const bottomDown: GestureEvent = { type: 'bottomDown' };
 const rollLeft: GestureEvent = { type: 'roll', direction: 'left' };
 const rollRight: GestureEvent = { type: 'roll', direction: 'right' };
 const swingLeft: GestureEvent = { type: 'swing', direction: 'left' };
@@ -13,6 +14,10 @@ export const gestureSequences: GestureSequence[] = [
   { name: 'Shake', gestures: [shake] },
   { name: 'Flip screen down', gestures: [flipDown] },
   { name: 'Flip screen up (start screen down)', gestures: [flipUp] },
+  {
+    name: 'Bottom down (lie flat, then stand the phone up)',
+    gestures: [bottomDown],
+  },
   { name: 'Roll left', gestures: [rollLeft] },
   { name: 'Roll right', gestures: [rollRight] },
   { name: 'Swing left (hold phone on its side)', gestures: [swingLeft] },
