@@ -15,7 +15,9 @@ export type HostAction =
   | 'forward'
   | 'copy'
   | 'paste'
-  | 'screenshot';
+  | 'screenshot'
+  | 'arrowLeft'
+  | 'arrowRight';
 
 export type Action = AppAction | HostAction;
 
