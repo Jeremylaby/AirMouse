@@ -29,6 +29,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # counts the released builds
 
 jobs:
   # Separate from the build, so a newer push that cancels the build does not lose a version
@@ -60,10 +61,10 @@ jobs:
     concurrency:
       group: android-distribution-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: true
-    # Read by app.config.js during prebuild
+    # Read by app.config.js during prebuild, like ANDROID_VERSION_CODE below
     env:
       APP_VERSION: ${{ needs.version.outputs.version }}
-      ANDROID_VERSION_CODE: ${{ github.run_number }}
+      COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     # The environment needs "Required reviewers" set in Settings > Environments,
     # otherwise PR runs start without waiting for approval.
     environment: ${{ github.event_name == 'pull_request' && 'firebase-distribution' || '' }}
@@ -76,7 +77,15 @@ jobs:
       - uses: actions/checkout@v5
         with:
           # On PRs, build the branch itself, not the default merge preview with main
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ env.COMMIT_SHA }}
+
+      # Counts successful runs only, so cancelled and not approved ones leave no gaps.
+      - name: Set build number
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RELEASED="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android-distribution.yml/runs?status=success&per_page=1" --jq .total_count)"
+          echo "ANDROID_VERSION_CODE=$((RELEASED + 1))" >> "$GITHUB_ENV"
 
       - uses: ./.github/actions/setup-android
         with:
@@ -106,4 +115,4 @@ jobs:
             android/app/build/outputs/apk/release/app-release.apk \
             --app "$FIREBASE_APP_ID" \
             --groups testers-android \
-            --release-notes "${PR_NOTES:-$COMMIT_NOTES}"
+            --release-notes "$APP_VERSION ($ANDROID_VERSION_CODE), commit ${COMMIT_SHA:0:7} – ${PR_NOTES:-$COMMIT_NOTES}"
