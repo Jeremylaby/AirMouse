@@ -2,10 +2,9 @@ import { useFocusEffect } from 'expo-router';
 import type { DeviceMotionMeasurement } from 'expo-sensors';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { Preview } from '@/features/test-screens/types';
 import { gestureConfig } from '@/features/gestures/config';
 import { createGestureEngine } from '@/features/gestures/engine';
-import type { GestureEvent } from '@/features/gestures/types';
+import type { GestureEvent, Preview } from '@/features/gestures/types';
 import { motionConfig } from '@/shared/motion/config';
 import { subscribeMotion } from '@/shared/motion/device-motion';
 import type { MotionSample } from '@/shared/motion/types';

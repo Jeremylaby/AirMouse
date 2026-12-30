@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Button } from '@/features/test-screens/components/button';
+import { Button } from '@/shared/components/button';
 import { colors, spacing } from '@/shared/theme';
 
 export function StartScreen() {

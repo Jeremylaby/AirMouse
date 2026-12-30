@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
-import type { Preview } from '@/features/test-screens/types';
+import type { Preview } from '@/features/gestures/types';
 
 const PREVIEW_INTERVAL_MS = 100;
 

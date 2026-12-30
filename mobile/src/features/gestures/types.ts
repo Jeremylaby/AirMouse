@@ -1,3 +1,5 @@
+import type { DeviceMotionMeasurement } from 'expo-sensors';
+
 import type { MotionSample } from '@/shared/motion/types';
 
 export type Pose =
@@ -22,3 +24,11 @@ export interface GestureRecognizer {
   isBusy(): boolean;
   reset(): void;
 }
+
+export type Preview = {
+  pose: Pose;
+  lastGesture: GestureEvent | null;
+  sample: MotionSample | null;
+  raw: DeviceMotionMeasurement | null;
+  dtMs: number;
+};
