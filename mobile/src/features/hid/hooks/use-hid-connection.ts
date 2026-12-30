@@ -42,6 +42,26 @@ export function useHidConnection() {
     }, [open, close]),
   );
 
+  const handleRegistration = useCallback(
+    ({ code }: { code: string | null }) => {
+      const next = code === null ? 'ready' : hidProblemOf({ code });
+      if (!next) return;
+      // while starting, the result of open() decides
+      setStatus((current) => (current === 'starting' ? current : next));
+    },
+    [],
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = hidModule?.addListener(
+        'onRegistrationChange',
+        handleRegistration,
+      );
+      return () => subscription?.remove();
+    }, [handleRegistration]),
+  );
+
   useFocusEffect(
     useCallback(() => {
       if (status !== 'ready') return;
@@ -49,12 +69,14 @@ export function useHidConnection() {
         'onConnectionChange',
         refresh,
       );
+      const hostsSub = hidModule?.addListener('onHostsChange', refresh);
       const appStateSub = AppState.addEventListener('change', (state) => {
         if (state === 'active') refresh();
       });
       refresh();
       return () => {
         connectionSub?.remove();
+        hostsSub?.remove();
         appStateSub.remove();
       };
     }, [status, refresh]),
