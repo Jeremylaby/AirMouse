@@ -21,7 +21,7 @@ Native rebuild (`npm run android` / `npm run ios`) is only needed after adding a
 
 ## App version
 
-Firebase builds show `x.y.z (n)`. `x.y.z` is the latest `mobile-v*` tag, `n` is the number of the workflow run. Local builds use the version from `app.json`.
+Firebase builds show `x.y.z (n)`. `x.y.z` is the latest `mobile-v*` tag, `n` is the build number: it grows by one with every build released to Firebase. Do not delete old workflow runs, they are what it counts. Local builds use the version from `app.json`.
 
 Merging a PR that changes the app to `main` creates the next tag, based on the label of the PR:
 
