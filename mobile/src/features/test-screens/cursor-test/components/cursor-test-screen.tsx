@@ -21,20 +21,21 @@ export function CursorTestScreen() {
     center,
   } = useCursorTest();
 
+  const renderCommands = () => {
+    if (commands.length === 0) return <Text style={styles.mono}>-</Text>;
+    return commands.map((c, i) => (
+      <Text key={i} style={styles.mono}>
+        {c}
+      </Text>
+    ));
+  };
+
   return (
     <TestScreen>
       <SimScreen x={x} y={y} />
       <View style={styles.commands}>
         <Text style={styles.hint}>Last commands</Text>
-        {commands.length === 0 ? (
-          <Text style={styles.mono}>-</Text>
-        ) : (
-          commands.map((c, i) => (
-            <Text key={i} style={styles.mono}>
-              {c}
-            </Text>
-          ))
-        )}
+        {renderCommands()}
       </View>
       <Button label="Center" onPress={center} secondary />
       <LivePreview read={readPreview} />
