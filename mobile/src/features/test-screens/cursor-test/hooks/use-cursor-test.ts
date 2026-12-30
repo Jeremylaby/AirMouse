@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { Animated } from 'react-native';
 
 import {
@@ -61,14 +62,16 @@ export function useCursorTest() {
 
   const { isBusy, readPreview } = useMotionSession(handleSample);
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setBusy(isBusy());
-      setCommands(log.current.map(formatEntry));
-      mergeMoves.current = false;
-    }, STATUS_INTERVAL_MS);
-    return () => clearInterval(timer);
-  }, [isBusy]);
+  useFocusEffect(
+    useCallback(() => {
+      const timer = setInterval(() => {
+        setBusy(isBusy());
+        setCommands(log.current.map(formatEntry));
+        mergeMoves.current = false;
+      }, STATUS_INTERVAL_MS);
+      return () => clearInterval(timer);
+    }, [isBusy]),
+  );
 
   const setConfig = useCallback(
     (c: CursorConfig) => {
