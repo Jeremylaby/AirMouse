@@ -23,11 +23,11 @@ Native rebuild (`npm run android` / `npm run ios`) is only needed after adding a
 
 CI sets the version of Firebase builds, do not change it by hand. In `1.x.y (n)`:
 
-- `x` – merged minor PRs,
-- `y` – patch PRs merged since the last minor one,
+- `x` – merged `version:minor` PRs,
+- `y` – `version:patch` PRs merged since the last minor one,
 - `n` – number of the workflow run.
 
-PRs from `AM-*` branches are minor, others are patch. To override it, add a label before merging: `version:minor`, `version:patch` or `version:none` (no bump).
+The label of the PR decides: `version:minor`, `version:patch`, or `version:none` / no label for no bump. New tickets get `version:minor`, change it on the ticket if needed. A PR from an `AM-<ticket>` branch copies the label from its ticket, also when it changes later. Other PRs need the label added by hand. Set it before merging.
 
 Only PRs to `main` that change `mobile/` count. Builds from other branches show the version of `main`. Local builds use the version from `app.json`.
 
