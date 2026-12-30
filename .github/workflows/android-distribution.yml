@@ -29,14 +29,41 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read # app-version.sh lists merged PRs
-
-concurrency:
-  group: android-distribution-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
 
 jobs:
+  # Separate from the build, so a newer push that cancels the build does not lose a version
+  version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # creates the version tag
+      pull-requests: read # reads the version label
+    concurrency:
+      group: app-version-${{ github.event.pull_request.number || github.ref }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      # Only a merge to main bumps the version, other builds show the current one
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            VERSION="$(.github/scripts/app-version.sh --bump "$GITHUB_SHA")"
+          else
+            VERSION="$(.github/scripts/app-version.sh)"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
   build-and-distribute:
+    needs: version
+    concurrency:
+      group: android-distribution-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    # Read by app.config.js during prebuild
+    env:
+      APP_VERSION: ${{ needs.version.outputs.version }}
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
     # The environment needs "Required reviewers" set in Settings > Environments,
     # otherwise PR runs start without waiting for approval.
     environment: ${{ github.event_name == 'pull_request' && 'firebase-distribution' || '' }}
@@ -50,16 +77,6 @@ jobs:
         with:
           # On PRs, build the branch itself, not the default merge preview with main
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-
-      # Read by app.config.js during prebuild
-      - name: Set app version
-        working-directory: .
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          VERSION="$(.github/scripts/app-version.sh)"
-          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "ANDROID_VERSION_CODE=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
 
       - uses: ./.github/actions/setup-android
         with:

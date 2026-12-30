@@ -21,15 +21,17 @@ Native rebuild (`npm run android` / `npm run ios`) is only needed after adding a
 
 ## App version
 
-CI sets the version of Firebase builds, do not change it by hand. In `1.x.y (n)`:
+Firebase builds show `x.y.z (n)`. `x.y.z` is the latest `mobile-v*` tag, `n` is the number of the workflow run. Local builds use the version from `app.json`.
 
-- `x` – merged `version:minor` PRs,
-- `y` – `version:patch` PRs merged since the last minor one,
-- `n` – number of the workflow run.
+Merging a PR that changes the app to `main` creates the next tag, based on the label of the PR:
 
-The label of the PR decides: `version:minor`, `version:patch`, or `version:none` / no label for no bump. New tickets get `version:minor`, change it on the ticket if needed. A PR from an `AM-<ticket>` branch copies the label from its ticket, also when it changes later. Other PRs need the label added by hand. Set it before merging.
+- `version:minor` – `1.5.1` → `1.6.0`
+- `version:patch` – `1.5.1` → `1.5.2`
+- `version:none` or no label – no change
 
-Only PRs to `main` that change `mobile/` count. Builds from other branches show the version of `main`. Local builds use the version from `app.json`.
+New tickets get `version:minor`, change it on the ticket if needed. A PR to `main` from an `AM-<ticket>` branch copies the label from its ticket, also when it changes later. Other PRs need the label added by hand. Set it before merging.
+
+To set the version by hand, push a tag: `git tag mobile-v2.0.0 && git push origin mobile-v2.0.0`.
 
 ## Linting and formatting
 
