@@ -17,7 +17,11 @@ export type Key =
   | 'd'
   | 'f11'
   | 'leftBracket'
-  | 'rightBracket';
+  | 'rightBracket'
+  | 'c'
+  | 'v'
+  | '3'
+  | 'printScreen';
 
 export type KeyCombo = { modifiers: KeyModifier[]; key: Key };
 

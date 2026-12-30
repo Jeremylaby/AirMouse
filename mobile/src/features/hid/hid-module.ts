@@ -1,14 +1,23 @@
-import { requireOptionalNativeModule, type NativeModule } from 'expo';
+import { requireOptionalNativeModule, NativeModule } from 'expo';
 
 import type { HidConnection, HidHost } from '@/features/hid/types';
-import type { HostOutput } from '@/shared/host/types';
+import type { HostOutput, KeyCombo, MouseCommand } from '@/shared/host/types';
 
 type HidModuleEvents = {
   onConnectionChange: (connection: HidConnection) => void;
+  // A host was paired or unpaired
+  onHostsChange: () => void;
+  // code: why the registration failed after start(), null once it works (again)
+  onRegistrationChange: (change: { code: string | null }) => void;
 };
 
 // Implemented in native/HidModule.kt
-interface HidModule extends NativeModule<HidModuleEvents>, HostOutput {
+declare class HidModule
+  extends NativeModule<HidModuleEvents>
+  implements HostOutput
+{
+  sendMouse(command: MouseCommand): void;
+  sendKeys(keys: KeyCombo): void;
   isSupported(): boolean;
   // Registers the phone as a mouse + keyboard. Needs the Bluetooth permissions.
   start(): Promise<void>;
