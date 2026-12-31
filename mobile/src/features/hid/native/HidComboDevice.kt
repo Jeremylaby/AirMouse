@@ -88,17 +88,9 @@ internal class HidComboDevice(
     }
   }
 
-  // Throws on the caller's thread, before any work is queued
+  // Never throws: JS calls it from a tap, where an error would be fatal. Errors go to onError.
   fun connect(address: String) {
-    if (!registration.isStarted) throw HidStoppedException()
-    val host = bluetooth.bondedDevice(address) ?: throw HostNotPairedException(address)
-    scope.launch {
-      guard(HidOperation.CONNECTION) {
-        pairing.close()
-        if (!link.isPicked(host)) reports.releaseButtons()
-        link.connect(host)
-      }
-    }
+    scope.launch { guard(HidOperation.CONNECTION) { connectTo(address) } }
   }
 
   fun disconnect() {
@@ -204,6 +196,23 @@ internal class HidComboDevice(
   private inline fun notify(event: (HidComboDeviceListener) -> Unit) {
     val target = listener ?: return
     HidErrors.catching({ HidErrors.log("Sending an event to JS failed", it) }) { event(target) }
+  }
+
+  // Checked here, in order, so a connect queued before stop() does not pick the host again
+  private fun connectTo(address: String) {
+    if (!registration.isStarted) {
+      report(HidOperation.CONNECTION, HidStoppedException())
+      return
+    }
+    val host = bluetooth.bondedDevice(address)
+    if (host == null) {
+      dropHost()
+      report(HidOperation.CONNECTION, HostNotPairedException(address))
+      return
+    }
+    pairing.close()
+    if (!link.isPicked(host)) reports.releaseButtons()
+    link.connect(host)
   }
 
   private fun shutDown() {

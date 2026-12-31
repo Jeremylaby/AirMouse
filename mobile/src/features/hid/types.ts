@@ -12,7 +12,8 @@ export type HidConnection =
 export type HidOperation =
   'pairing' | 'connection' | 'registration' | 'report' | 'internal';
 
-// code is ERR_HID_INTERNAL. Recovery by operation:
+// code is ERR_HID_INTERNAL, except for the connect() errors (see hid-module.ts).
+// Recovery from ERR_HID_INTERNAL by operation:
 // pairing – pairing closed, no host picked; connection, internal – disconnected (reason 'error');
 // registration – onRegistrationChange gets ERR_HID_INTERNAL too, retry with stop() and start();
 // report – that report was dropped, sending goes on (sent once per connection).

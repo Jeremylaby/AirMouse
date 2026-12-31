@@ -30,7 +30,9 @@ declare class HidModule
   // Makes the phone discoverable; the first host that connects meanwhile is picked.
   // Resolves to false when the user declines.
   startPairing(): Promise<boolean>;
-  // Throws ERR_HID_NOT_SUPPORTED, ERR_HID_STOPPED (start() not done) or ERR_HOST_NOT_PAIRED.
+  // Never throws. Errors come as onError with operation 'connection':
+  // ERR_HID_NOT_SUPPORTED, ERR_HID_STOPPED (start() not called yet, or stopped),
+  // ERR_HOST_NOT_PAIRED (then disconnected).
   connect(address: string): void;
   disconnect(): void;
 }

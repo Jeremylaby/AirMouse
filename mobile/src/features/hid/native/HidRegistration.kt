@@ -46,8 +46,6 @@ internal class HidRegistration(
   // Through the scope, so an error in a callback reaches its exception handler instead of crashing
   private val callbackExecutor = Executor { scope.launch { it.run() } }
 
-  // Read from any thread
-  @Volatile
   var isStarted = false
     private set
 

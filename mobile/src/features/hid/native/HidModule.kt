@@ -2,6 +2,7 @@ package com.jeremylaby.airmouse.hid
 
 import android.os.Build
 import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
+import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
@@ -50,7 +51,15 @@ class HidModule : Module() {
       if (accepted) device.openPairing(PAIRING_SECONDS)
       accepted
     }
-    Function("connect") { address: String -> requireDevice().connect(address) }
+    // Never throws, see HidComboDevice.connect
+    Function("connect") { address: String ->
+      val device = device
+      if (device == null) {
+        sendError(HidNotSupportedException(), HidOperation.CONNECTION)
+      } else {
+        device.connect(address)
+      }
+    }
     Function("disconnect") { device?.disconnect() }
 
     // Never throw: called for every sample. Dropped while no host is connected or HID is not started.
@@ -77,6 +86,13 @@ class HidModule : Module() {
       sendEvent(REGISTRATION_EVENT, mapOf("code" to errorCode))
 
     override fun onError(code: String, operation: HidOperation, message: String) =
-      sendEvent(ERROR_EVENT, mapOf("code" to code, "operation" to operation.value, "message" to message))
+      sendError(code, operation, message)
+  }
+
+  private fun sendError(error: CodedException, operation: HidOperation) =
+    sendError(error.code, operation, error.message.orEmpty())
+
+  private fun sendError(code: String, operation: HidOperation, message: String) {
+    sendEvent(ERROR_EVENT, mapOf("code" to code, "operation" to operation.value, "message" to message))
   }
 }
