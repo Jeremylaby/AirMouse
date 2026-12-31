@@ -42,10 +42,10 @@ internal class HidComboDevice(
     hosts.start()
     try {
       registration.start()
-    } catch (e: CodedException) {
-      // A failed start leaves the registration stopped, so the watch stops too
-      hosts.stop()
-      throw e
+    } finally {
+      // A failed or cancelled start leaves the registration stopped. A start that stop() interrupted
+      // resumes only after a newer start may have begun, so the watch stops only when nothing runs.
+      if (!registration.isStarted) hosts.stop()
     }
   }
 
