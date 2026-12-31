@@ -1,9 +1,5 @@
 package com.jeremylaby.airmouse.hid
 
-internal data class HidHost(val address: String, val name: String) {
-  fun toMap() = mapOf("address" to address, "name" to name)
-}
-
 internal sealed interface HidConnection {
   fun toMap(): Map<String, Any>
 

@@ -24,17 +24,8 @@ private const val KEY_RELEASE_REPEAT_MS = 75L
 @SuppressLint("MissingPermission")
 internal class HidComboDevice(
   private val bluetooth: PhoneBluetooth,
-  listener: Listener,
-) : HidRegistration.Listener {
-  interface Listener {
-    fun onConnectionChange(connection: HidConnection)
-
-    fun onHostsChange()
-
-    // null when registered
-    fun onRegistrationChange(errorCode: String?)
-  }
-
+  listener: HidComboDeviceListener,
+) : HidRegistrationListener {
   // Android's link to a host, picked by the user or not. There is at most one.
   private data class Link(val device: BluetoothDevice, val state: Int)
 
@@ -45,7 +36,7 @@ internal class HidComboDevice(
   private val registration =
     HidRegistration(bluetooth, scope, dispatcher, HidKeyboard.DESCRIPTOR + HidMouse.DESCRIPTOR, this)
 
-  private var listener: Listener? = listener
+  private var listener: HidComboDeviceListener? = listener
   private var pickedHost: BluetoothDevice? = null
   private var link: Link? = null
   private var pairingWindow: Job? = null
@@ -91,7 +82,7 @@ internal class HidComboDevice(
     }
   }
 
-  fun bondedHosts(): List<HidHost> = bluetooth.bondedHosts().map { it.toHost() }
+  fun bondedHosts(): List<HidHost> = bluetooth.bondedHosts().map(HidHost::of)
 
   fun openPairing(seconds: Int) {
     scope.launch {
@@ -148,7 +139,7 @@ internal class HidComboDevice(
     val isConnecting = connection is HidConnection.Connecting
     when {
       state == BluetoothProfile.STATE_CONNECTED && device == pickedHost ->
-        setConnection(HidConnection.Connected(device.toHost()))
+        setConnection(HidConnection.Connected(HidHost.of(device)))
       // The previous link was in the way
       isConnecting && (wasClosing || device != pickedHost) -> openLink()
       state == BluetoothProfile.STATE_DISCONNECTED -> setConnection(HidConnection.Disconnected)
@@ -205,10 +196,10 @@ internal class HidComboDevice(
     val host = pickedHost ?: return
     if (!registration.isStarted) return
     if (link == Link(host, BluetoothProfile.STATE_CONNECTED)) {
-      setConnection(HidConnection.Connected(host.toHost()))
+      setConnection(HidConnection.Connected(HidHost.of(host)))
       return
     }
-    setConnection(HidConnection.Connecting(host.toHost()))
+    setConnection(HidConnection.Connecting(HidHost.of(host)))
     connectTimeout = scope.launch {
       delay(CONNECT_TIMEOUT_MS)
       closeLink()
@@ -263,6 +254,3 @@ internal class HidComboDevice(
     registration.hidDevice?.sendReport(pickedHost, report.id, report.data)
   }
 }
-
-@SuppressLint("MissingPermission")
-private fun BluetoothDevice.toHost() = HidHost(address, name ?: address)

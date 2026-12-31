@@ -65,7 +65,7 @@ class HidModule : Module() {
 
   private fun requireDevice() = device ?: throw HidNotSupportedException()
 
-  private inner class EventSender : HidComboDevice.Listener {
+  private inner class EventSender : HidComboDeviceListener {
     override fun onConnectionChange(connection: HidConnection) =
       sendEvent(CONNECTION_EVENT, connection.toMap())
 

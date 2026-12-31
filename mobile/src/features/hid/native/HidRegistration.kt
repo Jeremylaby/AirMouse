@@ -42,23 +42,8 @@ internal class HidRegistration(
   private val scope: CoroutineScope,
   private val dispatcher: CoroutineDispatcher,
   private val descriptor: ByteArray,
-  private val listener: Listener,
+  private val listener: HidRegistrationListener,
 ) {
-  interface Listener {
-    fun onRegistered()
-
-    // Also called when an attempt to register fails
-    fun onUnregistered()
-
-    // Registering failed or Bluetooth was turned off
-    fun onFailed(error: CodedException)
-
-    fun onLinkChanged(device: BluetoothDevice, state: Int)
-
-    // null when the host must not get this report
-    fun currentReport(device: BluetoothDevice, id: Int): HidReport?
-  }
-
   private val proxy = MutableStateFlow<BluetoothHidDevice?>(null)
   private var proxyListener: ProxyListener? = null
   private var callback: Callback? = null
