@@ -7,16 +7,15 @@ import com.jeremylaby.airmouse.hid.transport.HidReport
 // The mouse + keyboard the host sees: its descriptor, its reports and the buttons it holds.
 internal class VirtualCombo {
   private val mouse = HidMouse()
-  private val keyboard = HidKeyboard()
 
   val descriptor = HidKeyboard.DESCRIPTOR + HidMouse.DESCRIPTOR
 
   fun mouseReports(command: MouseCommand): List<HidReport> = mouse.reportsFor(command)
 
-  fun keyReports(keys: KeyCombo): List<HidReport> = keyboard.reportsFor(keys)
+  fun keyReports(keys: KeyCombo): List<HidReport> = HidKeyboard.reportsFor(keys)
 
   // No keys pressed
-  fun keyboardReport(): HidReport = keyboard.currentReport()
+  fun keyboardReport(): HidReport = HidKeyboard.currentReport()
 
   // null when no button is held
   fun releaseHeldButtons(): HidReport? = if (mouse.hasHeldButtons) mouse.releaseAll() else null
@@ -28,5 +27,5 @@ internal class VirtualCombo {
 
   // For the host's GET_REPORT
   fun currentReport(id: Int): HidReport? =
-    listOf(mouse.currentReport(), keyboard.currentReport()).find { it.id == id }
+    listOf(mouse.currentReport(), HidKeyboard.currentReport()).find { it.id == id }
 }
