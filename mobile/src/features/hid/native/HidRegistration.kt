@@ -16,7 +16,9 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -80,6 +82,8 @@ internal class HidRegistration(
       stop()
       throw e
     } catch (_: CancellationException) {
+      // stop() cancelled the registration. A cancelled caller is rethrown as is.
+      currentCoroutineContext().ensureActive()
       throw HidStoppedException()
     }
   }
