@@ -16,7 +16,7 @@ import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -59,10 +59,11 @@ internal class HidRegistration(
     } catch (e: CodedException) {
       stop()
       throw e
-    } catch (_: CancellationException) {
-      // stop() cancelled the registration. A cancelled caller is rethrown as is.
-      currentCoroutineContext().ensureActive()
-      throw HidStoppedException()
+    } catch (e: CancellationException) {
+      if (currentCoroutineContext().isActive) throw HidStoppedException() // stop() cancelled it
+      // The caller was cancelled, e.g. the module is torn down. Nobody waits for the result anymore.
+      stop()
+      throw e
     }
   }
 
