@@ -34,8 +34,9 @@ internal class ReportSender(
 
   fun sendKeys(keys: KeyCombo) = dropOnError {
     if (!isConnected()) return@dropOnError
-    keyboard.reportsFor(keys).forEach(::send)
+    // First, so the release is repeated even when sending the combo fails after the press
     repeatKeyRelease()
+    keyboard.reportsFor(keys).forEach(::send)
   }
 
   fun releaseButtons() = dropOnError {

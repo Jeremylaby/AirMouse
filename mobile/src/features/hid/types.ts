@@ -14,8 +14,8 @@ export type HidOperation =
 
 // code is ERR_HID_INTERNAL. Recovery by operation:
 // pairing – pairing closed, no host picked; connection, internal – disconnected (reason 'error');
-// registration – stopped, call start() again; report – that report was dropped, sending goes on
-// (sent once per connection).
+// registration – onRegistrationChange gets ERR_HID_INTERNAL too, retry with stop() and start();
+// report – that report was dropped, sending goes on (sent once per connection).
 export type HidError = {
   code: string;
   operation: HidOperation;

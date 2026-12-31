@@ -114,7 +114,7 @@ internal class HidComboDevice(
   }
 
   override fun onRegistered() {
-    listener?.onRegistrationChange(null)
+    notify { it.onRegistrationChange(null) }
     guard(HidOperation.CONNECTION) { link.onRegistered() }
   }
 
@@ -123,7 +123,8 @@ internal class HidComboDevice(
   }
 
   override fun onFailed(error: CodedException) {
-    listener?.onRegistrationChange(error.code)
+    // JS shows the problem and retries with stop() and start()
+    notify { it.onRegistrationChange(error.code) }
     if (error is HidInternalException) report(HidOperation.REGISTRATION, error)
   }
 
@@ -140,12 +141,12 @@ internal class HidComboDevice(
   }
 
   private fun onHostsChange() {
-    listener?.onHostsChange()
+    notify { it.onHostsChange() }
   }
 
   private fun onConnectionChange(connection: HidConnection) {
     if (connection !is HidConnection.Connected) reports.onLinkEnded()
-    listener?.onConnectionChange(connection)
+    notify { it.onConnectionChange(connection) }
   }
 
   // Sending goes on: the next report may get through
@@ -158,8 +159,10 @@ internal class HidComboDevice(
     HidErrors.log("Uncaught error", error)
     if (!scope.isActive) return
     scope.launch {
-      recover(HidOperation.INTERNAL)
-      report(HidOperation.INTERNAL, HidInternalException(error))
+      // Nothing may escape here, or the handler would run again and again
+      HidErrors.catching({ HidErrors.log("Handling an uncaught error failed", it) }) {
+        recoverAndReport(HidOperation.INTERNAL, HidInternalException(error))
+      }
     }
   }
 
@@ -168,20 +171,25 @@ internal class HidComboDevice(
 
   private fun fail(operation: HidOperation, error: Exception) {
     HidErrors.log("${operation.value} failed", error)
-    recover(operation)
-    report(operation, HidInternalException(error))
+    recoverAndReport(operation, HidInternalException(error))
   }
 
-  private fun recover(operation: HidOperation) {
+  private fun recoverAndReport(operation: HidOperation, error: CodedException) {
+    recover(operation, error)
+    report(operation, error)
+  }
+
+  private fun recover(operation: HidOperation, error: CodedException) {
     HidErrors.catching({ HidErrors.log("Recovering from a ${operation.value} error failed", it) }) {
       when (operation) {
         HidOperation.PAIRING -> dropHost()
         HidOperation.CONNECTION, HidOperation.INTERNAL -> reset()
-        // Like stop(): JS calls start() again
+        // Like stop(). JS shows the problem and retries with stop() and start().
         HidOperation.REGISTRATION -> {
           hosts.stop()
           reset()
           registration.stop()
+          notify { it.onRegistrationChange(error.code) }
         }
         HidOperation.REPORT -> Unit
       }
@@ -189,7 +197,13 @@ internal class HidComboDevice(
   }
 
   private fun report(operation: HidOperation, error: CodedException) {
-    listener?.onError(error.code, operation, error.message.orEmpty())
+    notify { it.onError(error.code, operation, error.message.orEmpty()) }
+  }
+
+  // Reporting never throws: an error from it would start a new recovery and report again
+  private inline fun notify(event: (HidComboDeviceListener) -> Unit) {
+    val target = listener ?: return
+    HidErrors.catching({ HidErrors.log("Sending an event to JS failed", it) }) { event(target) }
   }
 
   private fun shutDown() {
