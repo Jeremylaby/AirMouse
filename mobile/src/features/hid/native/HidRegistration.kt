@@ -5,14 +5,13 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothHidDevice
 import android.bluetooth.BluetoothHidDeviceAppSdpSettings
 import android.os.Build
+import java.util.concurrent.Executor
 import androidx.annotation.RequiresApi
 import expo.modules.kotlin.exception.CodedException
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -28,13 +27,12 @@ private const val SETTLE_MS = 500L
 
 // Keeps the phone registered as a HID device. Android ends the registration when the app leaves
 // the foreground or Bluetooth is turned off, so it is renewed when they are back.
-// Everything runs on the given single-threaded dispatcher.
+// Everything runs on the scope's single-threaded dispatcher.
 @RequiresApi(Build.VERSION_CODES.P)
 @SuppressLint("MissingPermission")
 internal class HidRegistration(
   private val bluetooth: PhoneBluetooth,
   private val scope: CoroutineScope,
-  private val dispatcher: CoroutineDispatcher,
   private val descriptor: ByteArray,
   private val listener: HidRegistrationListener,
 ) {
@@ -44,6 +42,9 @@ internal class HidRegistration(
   private var powerWatch: Job? = null
   private var isForeground = true
   private var isRegistered = false
+
+  // Through the scope, so an error in a callback reaches its exception handler instead of crashing
+  private val callbackExecutor = Executor { scope.launch { it.run() } }
 
   // Read from any thread
   @Volatile
@@ -115,13 +116,22 @@ internal class HidRegistration(
   private suspend fun registerOrReport() {
     try {
       registerWithRetries()
-    } catch (e: CodedException) {
-      // Turning Bluetooth off during an attempt makes it fail in other ways
-      val error = if (bluetooth.isOn) e else BluetoothOffException()
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      val error = codedError(e)
       listener.onUnregistered()
       listener.onFailed(error)
       throw error
     }
+  }
+
+  private fun codedError(error: Exception): CodedException {
+    // Turning Bluetooth off during an attempt makes it fail in other ways
+    if (!bluetooth.isOn) return BluetoothOffException()
+    if (error is CodedException) return error
+    HidErrors.log("Registering failed", error)
+    return HidInternalException(error)
   }
 
   private suspend fun registerWithRetries() {
@@ -148,7 +158,7 @@ internal class HidRegistration(
     val newCallback = HidDeviceCallback(hid, ::onStatusChange, ::onLinkChange, listener::currentReport)
     callback?.retire()
     callback = newCallback
-    return hid.registerApp(settings, null, null, dispatcher.asExecutor(), newCallback) &&
+    return hid.registerApp(settings, null, null, callbackExecutor, newCallback) &&
       withTimeoutOrNull(REGISTER_TIMEOUT_MS) { newCallback.confirmation.await() } == true
   }
 

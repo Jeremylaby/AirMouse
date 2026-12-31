@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 private const val CONNECTION_EVENT = "onConnectionChange"
 private const val HOSTS_EVENT = "onHostsChange"
 private const val REGISTRATION_EVENT = "onRegistrationChange"
+private const val ERROR_EVENT = "onError"
 private const val PAIRING_SECONDS = 60
 
 // Expo bridge, see hid-module.ts for the JS side.
@@ -20,7 +21,7 @@ class HidModule : Module() {
   private lateinit var discoverableLauncher: AppContextActivityResultLauncher<Int, Boolean>
 
   override fun definition() = ModuleDefinition {
-    Events(CONNECTION_EVENT, HOSTS_EVENT, REGISTRATION_EVENT)
+    Events(CONNECTION_EVENT, HOSTS_EVENT, REGISTRATION_EVENT, ERROR_EVENT)
 
     RegisterActivityContracts {
       discoverableLauncher = registerForActivityResult(DiscoverableContract())
@@ -74,5 +75,8 @@ class HidModule : Module() {
 
     override fun onRegistrationChange(errorCode: String?) =
       sendEvent(REGISTRATION_EVENT, mapOf("code" to errorCode))
+
+    override fun onError(code: String, operation: HidOperation, message: String) =
+      sendEvent(ERROR_EVENT, mapOf("code" to code, "operation" to operation.value, "message" to message))
   }
 }

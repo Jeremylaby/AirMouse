@@ -41,10 +41,13 @@ internal class HidDeviceCallback(
   override fun onGetReport(device: BluetoothDevice, type: Byte, id: Byte, bufferSize: Int) {
     if (isRetired) return
     val report = reportFor(device, id.toInt())
-    if (type == BluetoothHidDevice.REPORT_TYPE_INPUT && report != null) {
-      hid.replyReport(device, type, id, report.data)
-    } else {
-      hid.reportError(device, BluetoothHidDevice.ERROR_RSP_UNSUPPORTED_REQ)
+    // A failed reply is a dropped report: the host asks again or uses the next one
+    HidErrors.catching({ HidErrors.log("Replying to GET_REPORT failed", it) }) {
+      if (type == BluetoothHidDevice.REPORT_TYPE_INPUT && report != null) {
+        hid.replyReport(device, type, id, report.data)
+      } else {
+        hid.reportError(device, BluetoothHidDevice.ERROR_RSP_UNSUPPORTED_REQ)
+      }
     }
   }
 }

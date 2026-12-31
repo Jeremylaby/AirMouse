@@ -6,15 +6,18 @@ import android.bluetooth.BluetoothProfile
 import android.os.Build
 import androidx.annotation.RequiresApi
 import expo.modules.kotlin.exception.CodedException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 // The phone as a mouse + keyboard. Composes the parts and passes commands and signals between them.
 // Public methods may be called from any thread; the work of all parts runs in order on one dispatcher.
+// An error in an operation is logged, recovered from by what the operation was, and sent to onError.
 @RequiresApi(Build.VERSION_CODES.P)
 @SuppressLint("MissingPermission")
 internal class HidComboDevice(
@@ -22,13 +25,16 @@ internal class HidComboDevice(
   listener: HidComboDeviceListener,
 ) : HidRegistrationListener {
   private val dispatcher = Dispatchers.IO.limitedParallelism(1)
-  private val scope = CoroutineScope(SupervisorJob() + dispatcher)
+
+  // The handler is the last resort for errors no operation caught, e.g. in a timer
+  private val scope =
+    CoroutineScope(SupervisorJob() + dispatcher + CoroutineExceptionHandler { _, e -> onUncaught(e) })
   private val registration =
-    HidRegistration(bluetooth, scope, dispatcher, HidKeyboard.DESCRIPTOR + HidMouse.DESCRIPTOR, this)
+    HidRegistration(bluetooth, scope, HidKeyboard.DESCRIPTOR + HidMouse.DESCRIPTOR, this)
   private val hosts = HostsWatcher(bluetooth, scope, ::onHostsChange)
   private val pairing = PairingWindow(scope)
   private val link = HostLink(registration, scope, ::onConnectionChange)
-  private val reports = ReportSender(registration, link, scope)
+  private val reports = ReportSender(registration, link, scope, ::onReportFailure)
 
   private var listener: HidComboDeviceListener? = listener
 
@@ -46,25 +52,28 @@ internal class HidComboDevice(
   }
 
   fun stop() {
-    scope.launch { shutDown() }
+    scope.launch { guard(HidOperation.REGISTRATION) { shutDown() } }
   }
 
   fun destroy() {
     scope.launch {
       listener = null
-      shutDown()
-      scope.cancel()
+      try {
+        HidErrors.catching({ HidErrors.log("Shutting down failed", it) }) { shutDown() }
+      } finally {
+        scope.cancel()
+      }
     }
   }
 
   fun onForeground() {
-    scope.launch { registration.onForeground() }
+    scope.launch { guard(HidOperation.REGISTRATION) { registration.onForeground() } }
   }
 
   fun onBackground() {
     scope.launch {
       reports.releaseButtons()
-      registration.onBackground()
+      guard(HidOperation.REGISTRATION) { registration.onBackground() }
     }
   }
 
@@ -72,8 +81,10 @@ internal class HidComboDevice(
 
   fun openPairing(seconds: Int) {
     scope.launch {
-      dropHost()
-      pairing.open(seconds)
+      guard(HidOperation.PAIRING) {
+        dropHost()
+        pairing.open(seconds)
+      }
     }
   }
 
@@ -82,14 +93,16 @@ internal class HidComboDevice(
     if (!registration.isStarted) throw HidStoppedException()
     val host = bluetooth.bondedDevice(address) ?: throw HostNotPairedException(address)
     scope.launch {
-      pairing.close()
-      if (!link.isPicked(host)) reports.releaseButtons()
-      link.connect(host)
+      guard(HidOperation.CONNECTION) {
+        pairing.close()
+        if (!link.isPicked(host)) reports.releaseButtons()
+        link.connect(host)
+      }
     }
   }
 
   fun disconnect() {
-    scope.launch { dropHost() }
+    scope.launch { guard(HidOperation.CONNECTION) { dropHost() } }
   }
 
   fun sendMouse(command: MouseCommand) {
@@ -102,20 +115,23 @@ internal class HidComboDevice(
 
   override fun onRegistered() {
     listener?.onRegistrationChange(null)
-    link.onRegistered()
+    guard(HidOperation.CONNECTION) { link.onRegistered() }
   }
 
   override fun onUnregistered() {
-    link.onUnregistered()
+    guard(HidOperation.CONNECTION) { link.onUnregistered() }
   }
 
   override fun onFailed(error: CodedException) {
     listener?.onRegistrationChange(error.code)
+    if (error is HidInternalException) report(HidOperation.REGISTRATION, error)
   }
 
   override fun onLinkChanged(device: BluetoothDevice, state: Int) {
-    if (state == BluetoothProfile.STATE_CONNECTED && pairing.take(device)) link.pick(device)
-    link.onLinkChanged(device, state)
+    guard(HidOperation.PAIRING) {
+      if (state == BluetoothProfile.STATE_CONNECTED && pairing.take(device)) link.pick(device)
+    }
+    guard(HidOperation.CONNECTION) { link.onLinkChanged(device, state) }
   }
 
   override fun currentReport(device: BluetoothDevice, id: Int): HidReport? {
@@ -128,8 +144,52 @@ internal class HidComboDevice(
   }
 
   private fun onConnectionChange(connection: HidConnection) {
-    if (connection !is HidConnection.Connected) reports.forgetButtons()
+    if (connection !is HidConnection.Connected) reports.onLinkEnded()
     listener?.onConnectionChange(connection)
+  }
+
+  // Sending goes on: the next report may get through
+  private fun onReportFailure(error: Exception) {
+    HidErrors.log("Sending a report failed", error)
+    report(HidOperation.REPORT, HidInternalException(error))
+  }
+
+  private fun onUncaught(error: Throwable) {
+    HidErrors.log("Uncaught error", error)
+    if (!scope.isActive) return
+    scope.launch {
+      recover(HidOperation.INTERNAL)
+      report(HidOperation.INTERNAL, HidInternalException(error))
+    }
+  }
+
+  private inline fun guard(operation: HidOperation, block: () -> Unit) =
+    HidErrors.catching({ fail(operation, it) }, block)
+
+  private fun fail(operation: HidOperation, error: Exception) {
+    HidErrors.log("${operation.value} failed", error)
+    recover(operation)
+    report(operation, HidInternalException(error))
+  }
+
+  private fun recover(operation: HidOperation) {
+    HidErrors.catching({ HidErrors.log("Recovering from a ${operation.value} error failed", it) }) {
+      when (operation) {
+        HidOperation.PAIRING -> dropHost()
+        HidOperation.CONNECTION, HidOperation.INTERNAL -> reset()
+        // Like stop(): JS calls start() again
+        HidOperation.REGISTRATION -> {
+          hosts.stop()
+          reset()
+          registration.stop()
+        }
+        HidOperation.REPORT -> Unit
+      }
+    }
+  }
+
+  private fun report(operation: HidOperation, error: CodedException) {
+    listener?.onError(error.code, operation, error.message.orEmpty())
   }
 
   private fun shutDown() {
@@ -142,5 +202,12 @@ internal class HidComboDevice(
     pairing.close()
     reports.releaseButtons()
     link.disconnect()
+  }
+
+  // Drops the host and the link without trusting their state
+  private fun reset() {
+    pairing.close()
+    reports.releaseButtons()
+    link.fail()
   }
 }

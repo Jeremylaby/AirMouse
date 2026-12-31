@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule, NativeModule } from 'expo';
 
-import type { HidConnection, HidHost } from '@/features/hid/types';
+import type { HidConnection, HidError, HidHost } from '@/features/hid/types';
 import type { HostOutput, KeyCombo, MouseCommand } from '@/shared/host/types';
 
 type HidModuleEvents = {
@@ -9,6 +9,8 @@ type HidModuleEvents = {
   onHostsChange: () => void;
   // code: why the registration failed after start(), null once it works (again)
   onRegistrationChange: (change: { code: string | null }) => void;
+  // An unexpected error the native side recovered from
+  onError: (error: HidError) => void;
 };
 
 // Implemented in native/HidModule.kt

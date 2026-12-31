@@ -40,6 +40,12 @@ internal class HostNotPairedException(address: String) : CodedException(
   null,
 )
 
+internal class HidInternalException(cause: Throwable) : CodedException(
+  "ERR_HID_INTERNAL",
+  "Unexpected error: ${cause.message ?: cause.javaClass.simpleName}",
+  cause,
+)
+
 internal class HidRegistrationException : CodedException(
   "ERR_HID_REGISTRATION",
   "Android refused to register the phone as a mouse and keyboard, another app may be using it",

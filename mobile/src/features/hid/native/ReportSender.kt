@@ -9,9 +9,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val KEY_RELEASE_REPEAT_MS = 75L
+private const val LOGGED_FAILURES_EVERY = 100
 
 // Turns mouse and keyboard commands into HID reports and sends them to the connected host.
-// Drops them while no host is connected.
+// Drops them while no host is connected. A report that fails is dropped too: at 100 Hz an error
+// for each would flood JS, so only the first one per connection goes to onFailure.
 // Not thread-safe: call it only on the scope's single-threaded dispatcher.
 @RequiresApi(Build.VERSION_CODES.P)
 @SuppressLint("MissingPermission")
@@ -19,28 +21,31 @@ internal class ReportSender(
   private val registration: HidRegistration,
   private val link: HostLink,
   private val scope: CoroutineScope,
+  private val onFailure: (Exception) -> Unit,
 ) {
   private val mouse = HidMouse()
   private val keyboard = HidKeyboard()
   private var keyReleaseRepeat: Job? = null
+  private var failures = 0
 
-  fun sendMouse(command: MouseCommand) {
+  fun sendMouse(command: MouseCommand) = dropOnError {
     if (isConnected()) mouse.reportsFor(command).forEach(::send)
   }
 
-  fun sendKeys(keys: KeyCombo) {
-    if (!isConnected()) return
+  fun sendKeys(keys: KeyCombo) = dropOnError {
+    if (!isConnected()) return@dropOnError
     keyboard.reportsFor(keys).forEach(::send)
     repeatKeyRelease()
   }
 
-  fun releaseButtons() {
+  fun releaseButtons() = dropOnError {
     if (isConnected() && mouse.hasHeldButtons) send(mouse.releaseAll())
   }
 
-  // The host already let go of them, e.g. when the link ended
-  fun forgetButtons() {
+  // The host already let go of the buttons. The next connection reports its first failure again.
+  fun onLinkEnded() {
     mouse.releaseAll()
+    failures = 0
   }
 
   // For the host's GET_REPORT
@@ -53,7 +58,18 @@ internal class ReportSender(
     keyReleaseRepeat?.cancel()
     keyReleaseRepeat = scope.launch {
       delay(KEY_RELEASE_REPEAT_MS)
-      if (isConnected()) send(keyboard.currentReport())
+      dropOnError { if (isConnected()) send(keyboard.currentReport()) }
+    }
+  }
+
+  private inline fun dropOnError(block: () -> Unit) = HidErrors.catching(::onSendError, block)
+
+  private fun onSendError(error: Exception) {
+    failures++
+    if (failures == 1) {
+      onFailure(error)
+    } else if (failures % LOGGED_FAILURES_EVERY == 0) {
+      HidErrors.log("$failures reports dropped on this connection", error)
     }
   }
 

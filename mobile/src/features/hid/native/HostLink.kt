@@ -53,6 +53,14 @@ internal class HostLink(
     setConnection(HidConnection.Disconnected())
   }
 
+  // After an error: forgets the host and the link, whatever state they were in
+  fun fail() {
+    pickedHost = null
+    HidErrors.catching({ HidErrors.log("Closing the link failed", it) }) { closeLink() }
+    link = null
+    setConnection(HidConnection.Disconnected(DisconnectReason.ERROR))
+  }
+
   fun onRegistered() {
     connectToPicked()
   }
