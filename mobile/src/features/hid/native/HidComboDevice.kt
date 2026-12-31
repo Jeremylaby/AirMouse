@@ -25,7 +25,7 @@ internal class HidComboDevice(
   private val scope = CoroutineScope(SupervisorJob() + dispatcher)
   private val registration =
     HidRegistration(bluetooth, scope, dispatcher, HidKeyboard.DESCRIPTOR + HidMouse.DESCRIPTOR, this)
-  private val hosts = HostsWatcher(bluetooth, scope)
+  private val hosts = HostsWatcher(bluetooth, scope, ::onHostsChange)
   private val pairing = PairingWindow(scope)
   private val link = HostLink(registration, scope, ::onConnectionChange)
   private val reports = ReportSender(registration, link, scope)
@@ -33,10 +33,6 @@ internal class HidComboDevice(
   private var listener: HidComboDeviceListener? = listener
 
   val connection: HidConnection get() = link.connection
-
-  init {
-    scope.launch { hosts.changes.collect { listener?.onHostsChange() } }
-  }
 
   suspend fun start() = withContext(dispatcher) {
     hosts.start()
@@ -123,6 +119,10 @@ internal class HidComboDevice(
   override fun currentReport(device: BluetoothDevice, id: Int): HidReport? {
     if (!link.isPicked(device)) return null
     return reports.currentReport(id)
+  }
+
+  private fun onHostsChange() {
+    listener?.onHostsChange()
   }
 
   private fun onConnectionChange(connection: HidConnection) {
