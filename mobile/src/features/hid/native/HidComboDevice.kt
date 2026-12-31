@@ -24,9 +24,8 @@ import com.jeremylaby.airmouse.hid.remote.HidHost
 import com.jeremylaby.airmouse.hid.remote.HostsWatcher
 import com.jeremylaby.airmouse.hid.remote.PairingWindow
 import com.jeremylaby.airmouse.hid.sending.ReportSender
-import com.jeremylaby.airmouse.hid.virtual.HidKeyboard
-import com.jeremylaby.airmouse.hid.virtual.HidMouse
 import com.jeremylaby.airmouse.hid.virtual.HidReport
+import com.jeremylaby.airmouse.hid.virtual.VirtualCombo
 import expo.modules.kotlin.exception.CodedException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -45,14 +44,14 @@ internal class HidComboDevice(
   private val dispatcher = Dispatchers.IO.limitedParallelism(1)
   private val errors = HidErrorHandler(events::error, recoveries(), dispatcher)
   private val scope = errors.scope
-  private val registration =
-    HidRegistration(bluetooth, scope, HidKeyboard.DESCRIPTOR + HidMouse.DESCRIPTOR, this)
+  private val combo = VirtualCombo()
+  private val registration = HidRegistration(bluetooth, scope, combo.descriptor, this)
   private val hosts = HostsWatcher(bluetooth, scope, events::hostsChanged)
   private val pairing = PairingWindow(scope)
   private val link = HostLink(registration, scope, ::onConnectionChange)
 
   // A failed report is dropped, sending goes on: the next one may get through
-  private val reports = ReportSender(registration, link, scope) { errors.fail(HidOperation.REPORT, it) }
+  private val reports = ReportSender(registration, link, combo, scope) { errors.fail(HidOperation.REPORT, it) }
 
   val connection: HidConnection get() = link.connection
 
@@ -131,7 +130,7 @@ internal class HidComboDevice(
 
   override fun currentReport(device: BluetoothDevice, id: Int): HidReport? {
     if (!link.isPicked(device)) return null
-    return reports.currentReport(id)
+    return combo.currentReport(id)
   }
 
   // Queues the operation on the dispatcher, its errors go to the error handler

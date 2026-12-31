@@ -8,9 +8,8 @@ import com.jeremylaby.airmouse.hid.commands.KeyCombo
 import com.jeremylaby.airmouse.hid.commands.MouseCommand
 import com.jeremylaby.airmouse.hid.connection.HostLink
 import com.jeremylaby.airmouse.hid.errors.HidErrors
-import com.jeremylaby.airmouse.hid.virtual.HidKeyboard
-import com.jeremylaby.airmouse.hid.virtual.HidMouse
 import com.jeremylaby.airmouse.hid.virtual.HidReport
+import com.jeremylaby.airmouse.hid.virtual.VirtualCombo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -28,38 +27,33 @@ private const val LOGGED_FAILURES_EVERY = 100
 internal class ReportSender(
   private val registration: HidRegistration,
   private val link: HostLink,
+  private val combo: VirtualCombo,
   private val scope: CoroutineScope,
   private val onFailure: (Exception) -> Unit,
 ) {
-  private val mouse = HidMouse()
-  private val keyboard = HidKeyboard()
   private var keyReleaseRepeat: Job? = null
   private var failures = 0
 
   fun sendMouse(command: MouseCommand) = dropOnError {
-    if (isConnected()) mouse.reportsFor(command).forEach(::send)
+    if (isConnected()) combo.mouseReports(command).forEach(::send)
   }
 
   fun sendKeys(keys: KeyCombo) = dropOnError {
     if (!isConnected()) return@dropOnError
     // First, so the release is repeated even when sending the combo fails after the press
     repeatKeyRelease()
-    keyboard.reportsFor(keys).forEach(::send)
+    combo.keyReports(keys).forEach(::send)
   }
 
   fun releaseButtons() = dropOnError {
-    if (isConnected() && mouse.hasHeldButtons) send(mouse.releaseAll())
+    if (isConnected()) combo.releaseHeldButtons()?.let(::send)
   }
 
   // The host already let go of the buttons. The next connection reports its first failure again.
   fun onLinkEnded() {
-    mouse.releaseAll()
+    combo.forgetButtons()
     failures = 0
   }
-
-  // For the host's GET_REPORT
-  fun currentReport(id: Int): HidReport? =
-    listOf(mouse.currentReport(), keyboard.currentReport()).find { it.id == id }
 
   // Android silently drops reports when the link is congested, and a host that missed the release
   // would repeat the key. Each combo is sent whole, so this can never cut a newer one short.
@@ -67,7 +61,7 @@ internal class ReportSender(
     keyReleaseRepeat?.cancel()
     keyReleaseRepeat = scope.launch {
       delay(KEY_RELEASE_REPEAT_MS)
-      dropOnError { if (isConnected()) send(keyboard.currentReport()) }
+      dropOnError { if (isConnected()) send(combo.keyboardReport()) }
     }
   }
 
