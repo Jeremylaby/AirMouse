@@ -1,12 +1,8 @@
 package com.jeremylaby.airmouse.hid.connection
 
-import android.annotation.SuppressLint
-import android.os.Build
-import androidx.annotation.RequiresApi
-import com.jeremylaby.airmouse.hid.bluetooth.HidRegistration
-import com.jeremylaby.airmouse.hid.bluetooth.PhoneBluetooth
 import com.jeremylaby.airmouse.hid.errors.HidErrors
 import com.jeremylaby.airmouse.hid.remote.HidHost
+import com.jeremylaby.airmouse.hid.transport.HostConnector
 import com.jeremylaby.airmouse.hid.transport.LinkState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -15,14 +11,11 @@ import kotlinx.coroutines.launch
 
 private const val CONNECT_TIMEOUT_MS = 15_000L
 
-// The host the user picked and Android's link to it. Opens and closes the link until it reaches
+// The host the user picked and the link to it. Opens and closes the link until it reaches
 // the picked host, and gives up after a timeout.
 // Not thread-safe: call it only on the scope's single-threaded dispatcher.
-@RequiresApi(Build.VERSION_CODES.P)
-@SuppressLint("MissingPermission")
 internal class HostLink(
-  private val registration: HidRegistration,
-  private val bluetooth: PhoneBluetooth,
+  private val connector: HostConnector,
   private val scope: CoroutineScope,
   // Called synchronously, so the reaction runs before any command queued on the dispatcher
   private val onConnectionChange: (HidConnection) -> Unit,
@@ -90,7 +83,7 @@ internal class HostLink(
 
   private fun connectToPicked() {
     val host = pickedHost ?: return
-    if (!registration.isStarted) return
+    if (!connector.isStarted) return
     if (link?.state == LinkState.CONNECTED && link?.isTo(host) == true) {
       setConnection(HidConnection.Connected(host))
       return
@@ -109,17 +102,13 @@ internal class HostLink(
   // and onLinkChanged comes back here.
   private fun openLink() {
     val host = pickedHost ?: return
-    val hid = registration.hidDevice
-    if (hid == null) {
-      // onRegistered, onUnregistered or the connect timeout follows
-      registration.renew()
-      return
-    }
+    // Otherwise onRegistered, onUnregistered or the connect timeout follows
+    if (!connector.ensureOpen()) return
     if (link != null) {
       if (link?.isTo(host) != true) closeLink()
       return
     }
-    if (hid.connect(bluetooth.remoteDevice(host.address))) {
+    if (connector.connect(host)) {
       link = ChannelLink(host, LinkState.CONNECTING)
     } else {
       setConnection(HidConnection.Disconnected())
@@ -128,7 +117,7 @@ internal class HostLink(
 
   private fun closeLink() {
     val host = link?.host ?: return
-    registration.hidDevice?.disconnect(bluetooth.remoteDevice(host.address))
+    connector.disconnect(host)
     link = ChannelLink(host, LinkState.DISCONNECTING)
   }
 

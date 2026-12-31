@@ -3,7 +3,7 @@ package com.jeremylaby.airmouse.hid
 import android.annotation.SuppressLint
 import android.os.Build
 import androidx.annotation.RequiresApi
-import com.jeremylaby.airmouse.hid.bluetooth.HidRegistration
+import com.jeremylaby.airmouse.hid.bluetooth.BluetoothHidTransport
 import com.jeremylaby.airmouse.hid.bluetooth.PhoneBluetooth
 import com.jeremylaby.airmouse.hid.bluetooth.toHidHost
 import com.jeremylaby.airmouse.hid.commands.KeyCombo
@@ -45,24 +45,25 @@ internal class HidComboDevice(
   private val errors = HidErrorHandler(events::error, recoveries(), dispatcher)
   private val scope = errors.scope
   private val combo = VirtualCombo()
-  private val registration = HidRegistration(bluetooth, scope, combo.descriptor, this)
+  private val transport = BluetoothHidTransport(bluetooth, scope, combo.descriptor, this)
   private val hosts = HostsWatcher(bluetooth, scope, events::hostsChanged)
   private val pairing = PairingWindow(scope, bluetooth)
-  private val link = HostLink(registration, bluetooth, scope, ::onConnectionChange)
+  private val link = HostLink(transport, scope, ::onConnectionChange)
 
   // A failed report is dropped, sending goes on: the next one may get through
-  private val reports = ReportSender(registration, bluetooth, link, combo, scope) { errors.fail(HidOperation.REPORT, it) }
+  private val reports =
+    ReportSender({ link.connectedHost }, transport, combo, scope) { errors.fail(HidOperation.REPORT, it) }
 
   val connection: HidConnection get() = link.connection
 
   suspend fun start() = withContext(dispatcher) {
     hosts.start()
     try {
-      registration.start()
+      transport.start()
     } finally {
       // A failed or cancelled start leaves the registration stopped. A start that stop() interrupted
       // resumes only after a newer start may have begun, so the watch stops only when nothing runs.
-      if (!registration.isStarted) hosts.stop()
+      if (!transport.isStarted) hosts.stop()
     }
   }
 
@@ -79,12 +80,12 @@ internal class HidComboDevice(
     }
   }
 
-  fun onForeground() = launchGuarded(HidOperation.REGISTRATION) { registration.onForeground() }
+  fun onForeground() = launchGuarded(HidOperation.REGISTRATION) { transport.onForeground() }
 
   fun onBackground() {
     scope.launch {
       reports.releaseButtons()
-      errors.guard(HidOperation.REGISTRATION) { registration.onBackground() }
+      errors.guard(HidOperation.REGISTRATION) { transport.onBackground() }
     }
   }
 
@@ -145,7 +146,7 @@ internal class HidComboDevice(
 
   // Checked here, in order, so a connect queued before stop() does not pick the host again
   private fun connectTo(address: String) {
-    if (!registration.isStarted) {
+    if (!transport.isStarted) {
       errors.report(HidOperation.CONNECTION, HidStoppedException())
       return
     }
@@ -172,14 +173,14 @@ internal class HidComboDevice(
   private fun shutDown() {
     hosts.stop()
     dropHost()
-    registration.stop()
+    transport.stop()
   }
 
   // Like stop(). JS shows the problem and retries with stop() and start().
   private fun stopAfterError(error: CodedException) {
     hosts.stop()
     reset()
-    registration.stop()
+    transport.stop()
     events.registrationChanged(error.code)
   }
 

@@ -1,15 +1,10 @@
 package com.jeremylaby.airmouse.hid.sending
 
-import android.annotation.SuppressLint
-import android.os.Build
-import androidx.annotation.RequiresApi
-import com.jeremylaby.airmouse.hid.bluetooth.HidRegistration
-import com.jeremylaby.airmouse.hid.bluetooth.PhoneBluetooth
 import com.jeremylaby.airmouse.hid.commands.KeyCombo
 import com.jeremylaby.airmouse.hid.commands.MouseCommand
-import com.jeremylaby.airmouse.hid.connection.HostLink
 import com.jeremylaby.airmouse.hid.errors.HidErrors
-import com.jeremylaby.airmouse.hid.virtual.HidReport
+import com.jeremylaby.airmouse.hid.remote.HidHost
+import com.jeremylaby.airmouse.hid.transport.ReportOutput
 import com.jeremylaby.airmouse.hid.virtual.VirtualCombo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -23,12 +18,10 @@ private const val LOGGED_FAILURES_EVERY = 100
 // Drops them while no host is connected. A report that fails is dropped too: at 100 Hz an error
 // for each would flood JS, so only the first one per connection goes to onFailure.
 // Not thread-safe: call it only on the scope's single-threaded dispatcher.
-@RequiresApi(Build.VERSION_CODES.P)
-@SuppressLint("MissingPermission")
 internal class ReportSender(
-  private val registration: HidRegistration,
-  private val bluetooth: PhoneBluetooth,
-  private val link: HostLink,
+  // null when not connected
+  private val connectedHost: () -> HidHost?,
+  private val output: ReportOutput,
   private val combo: VirtualCombo,
   private val scope: CoroutineScope,
   private val onFailure: (Exception) -> Unit,
@@ -36,19 +29,22 @@ internal class ReportSender(
   private var keyReleaseRepeat: Job? = null
   private var failures = 0
 
+  // The host is looked up before the combo changes, so nothing changes while not connected
   fun sendMouse(command: MouseCommand) = dropOnError {
-    if (isConnected()) combo.mouseReports(command).forEach(::send)
+    val host = connectedHost() ?: return@dropOnError
+    combo.mouseReports(command).forEach { output.send(host, it) }
   }
 
   fun sendKeys(keys: KeyCombo) = dropOnError {
-    if (!isConnected()) return@dropOnError
+    val host = connectedHost() ?: return@dropOnError
     // First, so the release is repeated even when sending the combo fails after the press
     repeatKeyRelease()
-    combo.keyReports(keys).forEach(::send)
+    combo.keyReports(keys).forEach { output.send(host, it) }
   }
 
   fun releaseButtons() = dropOnError {
-    if (isConnected()) combo.releaseHeldButtons()?.let(::send)
+    val host = connectedHost() ?: return@dropOnError
+    combo.releaseHeldButtons()?.let { output.send(host, it) }
   }
 
   // The host already let go of the buttons. The next connection reports its first failure again.
@@ -63,7 +59,10 @@ internal class ReportSender(
     keyReleaseRepeat?.cancel()
     keyReleaseRepeat = scope.launch {
       delay(KEY_RELEASE_REPEAT_MS)
-      dropOnError { if (isConnected()) send(combo.keyboardReport()) }
+      dropOnError {
+        val host = connectedHost() ?: return@dropOnError
+        output.send(host, combo.keyboardReport())
+      }
     }
   }
 
@@ -76,12 +75,5 @@ internal class ReportSender(
     } else if (failures % LOGGED_FAILURES_EVERY == 0) {
       HidErrors.log("$failures reports dropped on this connection", error)
     }
-  }
-
-  private fun isConnected() = link.connectedHost != null
-
-  private fun send(report: HidReport) {
-    val host = link.connectedHost ?: return
-    registration.hidDevice?.sendReport(bluetooth.remoteDevice(host.address), report.id, report.data)
   }
 }
