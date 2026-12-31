@@ -67,7 +67,7 @@ internal class HidComboDevice(
     }
   }
 
-  fun stop() = run(HidOperation.REGISTRATION) { shutDown() }
+  fun stop() = launchGuarded(HidOperation.REGISTRATION) { shutDown() }
 
   fun destroy() {
     scope.launch {
@@ -80,7 +80,7 @@ internal class HidComboDevice(
     }
   }
 
-  fun onForeground() = run(HidOperation.REGISTRATION) { registration.onForeground() }
+  fun onForeground() = launchGuarded(HidOperation.REGISTRATION) { registration.onForeground() }
 
   fun onBackground() {
     scope.launch {
@@ -91,15 +91,15 @@ internal class HidComboDevice(
 
   fun bondedHosts(): List<HidHost> = hosts.hosts()
 
-  fun openPairing(seconds: Int) = run(HidOperation.PAIRING) {
+  fun openPairing(seconds: Int) = launchGuarded(HidOperation.PAIRING) {
     dropHost()
     pairing.open(seconds)
   }
 
   // Never throws: JS calls it from a tap, where an error would be fatal. Errors go to onError.
-  fun connect(address: String) = run(HidOperation.CONNECTION) { connectTo(address) }
+  fun connect(address: String) = launchGuarded(HidOperation.CONNECTION) { connectTo(address) }
 
-  fun disconnect() = run(HidOperation.CONNECTION) { dropHost() }
+  fun disconnect() = launchGuarded(HidOperation.CONNECTION) { dropHost() }
 
   fun sendMouse(command: MouseCommand) {
     scope.launch { reports.sendMouse(command) }
@@ -135,7 +135,7 @@ internal class HidComboDevice(
   }
 
   // Queues the operation on the dispatcher, its errors go to the error handler
-  private fun run(operation: HidOperation, block: () -> Unit) {
+  private fun launchGuarded(operation: HidOperation, block: () -> Unit) {
     scope.launch { errors.guard(operation, block) }
   }
 

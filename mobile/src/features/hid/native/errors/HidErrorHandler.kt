@@ -25,7 +25,7 @@ internal class HidErrorHandler(
   )
 
   // A cancellation passes on, any other error is handled
-  fun guard(operation: HidOperation, block: () -> Unit) =
+  inline fun guard(operation: HidOperation, block: () -> Unit) =
     HidErrors.catching({ fail(operation, it) }, block)
 
   fun fail(operation: HidOperation, error: Exception) {
