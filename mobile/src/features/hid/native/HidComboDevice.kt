@@ -44,7 +44,7 @@ internal class HidComboDevice(
   listener: HidComboDeviceListener,
 ) : HidRegistrationListener {
   private val events = HidEvents(listener)
-  private val errors: HidErrorHandler = HidErrorHandler(events, recoveries()) { scope }
+  private val errors: HidErrorHandler = HidErrorHandler(events::error, recoveries()) { scope }
   private val dispatcher = Dispatchers.IO.limitedParallelism(1)
   private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + dispatcher + errors.uncaught)
   private val registration =

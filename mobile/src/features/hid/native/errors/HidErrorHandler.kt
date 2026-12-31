@@ -1,6 +1,5 @@
 package com.jeremylaby.airmouse.hid.errors
 
-import com.jeremylaby.airmouse.hid.js.HidEvents
 import expo.modules.kotlin.exception.CodedException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -8,11 +7,12 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 // The one place errors go: logs them, recovers by what the operation was and reports them to JS.
-// The recovery for each operation comes from the device, so this knows none of its parts.
+// The recovery for each operation and the way to report come from the device, so this knows
+// none of its parts.
 // Recovery and reporting never throw back here, so an error cannot start a loop.
 // Not thread-safe: call it only on the scope's single-threaded dispatcher.
 internal class HidErrorHandler(
-  private val events: HidEvents,
+  private val onError: (HidOperation, CodedException) -> Unit,
   private val recoveries: Map<HidOperation, (CodedException) -> Unit>,
   // Read lazily: the scope is built with uncaught below
   private val scope: () -> CoroutineScope,
@@ -31,7 +31,7 @@ internal class HidErrorHandler(
 
   // For an error the caller already handled
   fun report(operation: HidOperation, error: CodedException) {
-    events.error(operation, error)
+    onError(operation, error)
   }
 
   private fun onUncaught(error: Throwable) {
