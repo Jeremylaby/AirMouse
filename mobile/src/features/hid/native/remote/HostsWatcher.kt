@@ -1,6 +1,7 @@
 package com.jeremylaby.airmouse.hid.remote
 
 import com.jeremylaby.airmouse.hid.bluetooth.PhoneBluetooth
+import com.jeremylaby.airmouse.hid.bluetooth.toHidHost
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -15,7 +16,7 @@ internal class HostsWatcher(
   private var watch: Job? = null
 
   // Safe from any thread
-  fun hosts(): List<HidHost> = bluetooth.bondedHosts().map(HidHost::of)
+  fun hosts(): List<HidHost> = bluetooth.bondedHosts().map { it.toHidHost() }
 
   fun start() {
     if (watch?.isActive == true) return

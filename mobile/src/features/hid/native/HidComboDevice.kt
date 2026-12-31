@@ -1,13 +1,11 @@
 package com.jeremylaby.airmouse.hid
 
 import android.annotation.SuppressLint
-import android.bluetooth.BluetoothDevice
-import android.bluetooth.BluetoothProfile
 import android.os.Build
 import androidx.annotation.RequiresApi
 import com.jeremylaby.airmouse.hid.bluetooth.HidRegistration
-import com.jeremylaby.airmouse.hid.bluetooth.HidRegistrationListener
 import com.jeremylaby.airmouse.hid.bluetooth.PhoneBluetooth
+import com.jeremylaby.airmouse.hid.bluetooth.toHidHost
 import com.jeremylaby.airmouse.hid.commands.KeyCombo
 import com.jeremylaby.airmouse.hid.commands.MouseCommand
 import com.jeremylaby.airmouse.hid.connection.HidConnection
@@ -24,6 +22,8 @@ import com.jeremylaby.airmouse.hid.remote.HidHost
 import com.jeremylaby.airmouse.hid.remote.HostsWatcher
 import com.jeremylaby.airmouse.hid.remote.PairingWindow
 import com.jeremylaby.airmouse.hid.sending.ReportSender
+import com.jeremylaby.airmouse.hid.transport.HidTransportListener
+import com.jeremylaby.airmouse.hid.transport.LinkState
 import com.jeremylaby.airmouse.hid.virtual.HidReport
 import com.jeremylaby.airmouse.hid.virtual.VirtualCombo
 import expo.modules.kotlin.exception.CodedException
@@ -39,7 +39,7 @@ import kotlinx.coroutines.withContext
 internal class HidComboDevice(
   private val bluetooth: PhoneBluetooth,
   listener: HidComboDeviceListener,
-) : HidRegistrationListener {
+) : HidTransportListener {
   private val events = HidEvents(listener)
   private val dispatcher = Dispatchers.IO.limitedParallelism(1)
   private val errors = HidErrorHandler(events::error, recoveries(), dispatcher)
@@ -47,11 +47,11 @@ internal class HidComboDevice(
   private val combo = VirtualCombo()
   private val registration = HidRegistration(bluetooth, scope, combo.descriptor, this)
   private val hosts = HostsWatcher(bluetooth, scope, events::hostsChanged)
-  private val pairing = PairingWindow(scope)
-  private val link = HostLink(registration, scope, ::onConnectionChange)
+  private val pairing = PairingWindow(scope, bluetooth)
+  private val link = HostLink(registration, bluetooth, scope, ::onConnectionChange)
 
   // A failed report is dropped, sending goes on: the next one may get through
-  private val reports = ReportSender(registration, link, combo, scope) { errors.fail(HidOperation.REPORT, it) }
+  private val reports = ReportSender(registration, bluetooth, link, combo, scope) { errors.fail(HidOperation.REPORT, it) }
 
   val connection: HidConnection get() = link.connection
 
@@ -121,15 +121,15 @@ internal class HidComboDevice(
     if (error is HidInternalException) errors.report(HidOperation.REGISTRATION, error)
   }
 
-  override fun onLinkChanged(device: BluetoothDevice, state: Int) {
+  override fun onLinkChanged(host: HidHost, state: LinkState) {
     errors.guard(HidOperation.PAIRING) {
-      if (state == BluetoothProfile.STATE_CONNECTED && pairing.take(device)) link.pick(device)
+      if (state == LinkState.CONNECTED && pairing.take(host)) link.pick(host)
     }
-    errors.guard(HidOperation.CONNECTION) { link.onLinkChanged(device, state) }
+    errors.guard(HidOperation.CONNECTION) { link.onLinkChanged(host, state) }
   }
 
-  override fun currentReport(device: BluetoothDevice, id: Int): HidReport? {
-    if (!link.isPicked(device)) return null
+  override fun currentReport(host: HidHost, id: Int): HidReport? {
+    if (!link.isPicked(host)) return null
     return combo.currentReport(id)
   }
 
@@ -149,7 +149,7 @@ internal class HidComboDevice(
       errors.report(HidOperation.CONNECTION, HidStoppedException())
       return
     }
-    val host = bluetooth.bondedDevice(address)
+    val host = bluetooth.bondedDevice(address)?.toHidHost()
     if (host == null) {
       errors.report(HidOperation.CONNECTION, HostNotPairedException(address))
       // The JS list still shows the host, so it refreshes and the host disappears

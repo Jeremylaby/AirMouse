@@ -64,6 +64,8 @@ internal class PhoneBluetooth private constructor(
   fun bondedDevice(address: String): BluetoothDevice? =
     bondedDevices().find { it.address == address }
 
+  fun remoteDevice(address: String): BluetoothDevice = adapter.getRemoteDevice(address)
+
   fun requestProxy(profile: Int, listener: BluetoothProfile.ServiceListener): Boolean =
     adapter.getProfileProxy(context, listener, profile)
 

@@ -1,10 +1,11 @@
-package com.jeremylaby.airmouse.hid.bluetooth
+package com.jeremylaby.airmouse.hid.transport
 
-import android.bluetooth.BluetoothDevice
+import com.jeremylaby.airmouse.hid.remote.HidHost
 import com.jeremylaby.airmouse.hid.virtual.HidReport
 import expo.modules.kotlin.exception.CodedException
 
-internal interface HidRegistrationListener {
+// What the transport tells the device. Called synchronously on the device's dispatcher.
+internal interface HidTransportListener {
   fun onRegistered()
 
   // Also called when an attempt to register fails
@@ -13,8 +14,8 @@ internal interface HidRegistrationListener {
   // Registering failed or Bluetooth was turned off
   fun onFailed(error: CodedException)
 
-  fun onLinkChanged(device: BluetoothDevice, state: Int)
+  fun onLinkChanged(host: HidHost, state: LinkState)
 
   // null when the host must not get this report
-  fun currentReport(device: BluetoothDevice, id: Int): HidReport?
+  fun currentReport(host: HidHost, id: Int): HidReport?
 }

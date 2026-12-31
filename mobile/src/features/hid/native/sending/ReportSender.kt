@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.os.Build
 import androidx.annotation.RequiresApi
 import com.jeremylaby.airmouse.hid.bluetooth.HidRegistration
+import com.jeremylaby.airmouse.hid.bluetooth.PhoneBluetooth
 import com.jeremylaby.airmouse.hid.commands.KeyCombo
 import com.jeremylaby.airmouse.hid.commands.MouseCommand
 import com.jeremylaby.airmouse.hid.connection.HostLink
@@ -26,6 +27,7 @@ private const val LOGGED_FAILURES_EVERY = 100
 @SuppressLint("MissingPermission")
 internal class ReportSender(
   private val registration: HidRegistration,
+  private val bluetooth: PhoneBluetooth,
   private val link: HostLink,
   private val combo: VirtualCombo,
   private val scope: CoroutineScope,
@@ -79,6 +81,7 @@ internal class ReportSender(
   private fun isConnected() = link.connectedHost != null
 
   private fun send(report: HidReport) {
-    registration.hidDevice?.sendReport(link.connectedHost, report.id, report.data)
+    val host = link.connectedHost ?: return
+    registration.hidDevice?.sendReport(bluetooth.remoteDevice(host.address), report.id, report.data)
   }
 }

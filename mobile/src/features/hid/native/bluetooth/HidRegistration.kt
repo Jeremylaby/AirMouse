@@ -1,7 +1,6 @@
 package com.jeremylaby.airmouse.hid.bluetooth
 
 import android.annotation.SuppressLint
-import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothHidDevice
 import android.bluetooth.BluetoothHidDeviceAppSdpSettings
 import android.os.Build
@@ -12,6 +11,9 @@ import com.jeremylaby.airmouse.hid.errors.HidInternalException
 import com.jeremylaby.airmouse.hid.errors.HidRegistrationException
 import com.jeremylaby.airmouse.hid.errors.HidStoppedException
 import com.jeremylaby.airmouse.hid.errors.HidUnavailableException
+import com.jeremylaby.airmouse.hid.remote.HidHost
+import com.jeremylaby.airmouse.hid.transport.HidTransportListener
+import com.jeremylaby.airmouse.hid.transport.LinkState
 import expo.modules.kotlin.exception.CodedException
 import java.util.concurrent.Executor
 import kotlinx.coroutines.CancellationException
@@ -40,7 +42,7 @@ internal class HidRegistration(
   private val bluetooth: PhoneBluetooth,
   private val scope: CoroutineScope,
   private val descriptor: ByteArray,
-  private val listener: HidRegistrationListener,
+  private val listener: HidTransportListener,
 ) {
   private var proxy: HidProfileProxy? = null
   private var callback: HidDeviceCallback? = null
@@ -193,8 +195,8 @@ internal class HidRegistration(
     }
   }
 
-  private fun onLinkChange(device: BluetoothDevice, state: Int) {
-    if (isRegistered) listener.onLinkChanged(device, state)
+  private fun onLinkChange(host: HidHost, state: LinkState) {
+    if (isRegistered) listener.onLinkChanged(host, state)
   }
 
   private fun setRegistered() {
