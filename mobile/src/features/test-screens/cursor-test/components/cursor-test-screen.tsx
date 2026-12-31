@@ -4,7 +4,7 @@ import { SettingsForm } from '@/features/test-screens/cursor-test/components/set
 import { SimScreen } from '@/features/test-screens/cursor-test/components/sim-screen';
 import { useCursorTest } from '@/features/test-screens/cursor-test/hooks/use-cursor-test';
 import { LivePreview } from '@/features/test-screens/components/live-preview';
-import { Button } from '@/features/test-screens/components/button';
+import { Button } from '@/shared/components/button';
 import { TestScreen } from '@/features/test-screens/components/test-screen';
 import { spacing, typography } from '@/shared/theme';
 

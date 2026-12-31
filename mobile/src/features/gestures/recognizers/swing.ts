@@ -67,7 +67,11 @@ export class SwingRecognizer implements GestureRecognizer {
     this.state = left ? 'outLeft' : 'outRight';
     this.peakOut = 0;
     if (!this.gate.fire(s.t)) return null;
-    return { type: 'swing', direction: left ? 'left' : 'right' };
+    return {
+      type: 'swing',
+      direction: left ? 'left' : 'right',
+      side: pose === 'onSideLeft' ? 'left' : 'right',
+    };
   }
 
   isBusy(): boolean {

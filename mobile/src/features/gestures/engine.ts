@@ -1,6 +1,7 @@
 import { BusyTracker } from '@/features/gestures/trackers/busy-tracker';
 import { gestureConfig, type GestureConfig } from '@/features/gestures/config';
 import { PoseTracker } from '@/features/gestures/trackers/pose-tracker';
+import { BottomDownRecognizer } from '@/features/gestures/recognizers/bottom-down';
 import { FlipRecognizer } from '@/features/gestures/recognizers/flip';
 import { RollRecognizer } from '@/features/gestures/recognizers/roll';
 import { ShakeRecognizer } from '@/features/gestures/recognizers/shake';
@@ -29,6 +30,7 @@ export function createGestureEngine(
   const recognizers: GestureRecognizer[] = [
     new ShakeRecognizer(config.shake),
     new FlipRecognizer(config.flip),
+    new BottomDownRecognizer(config.bottomDown),
     new RollRecognizer(config.roll, motion),
     new SwingRecognizer(config.swing, motion),
   ];

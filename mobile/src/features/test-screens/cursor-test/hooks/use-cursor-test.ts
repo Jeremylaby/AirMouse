@@ -8,7 +8,7 @@ import {
   type LogEntry,
 } from '@/features/test-screens/cursor-test/command-log';
 import { simScreen } from '@/features/test-screens/cursor-test/sim-screen-size';
-import { useMotionSession } from '@/features/test-screens/hooks/use-motion-session';
+import { useMotionSession } from '@/features/gestures/hooks/use-motion-session';
 import type { CursorCommand } from '@/features/cursor/types';
 import { cursorConfig, type CursorConfig } from '@/features/cursor/config';
 import { createCursorController } from '@/features/cursor/controller';
