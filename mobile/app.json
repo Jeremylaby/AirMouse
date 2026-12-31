@@ -12,12 +12,21 @@
     "android": {
       "predictiveBackGestureEnabled": false,
       "package": "com.jeremylaby.airmouse",
-      "permissions": ["android.permission.HIGH_SAMPLING_RATE_SENSORS"]
+      "permissions": [
+        "android.permission.HIGH_SAMPLING_RATE_SENSORS",
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_ADMIN",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.BLUETOOTH_ADVERTISE"
+      ]
     },
     "plugins": ["expo-sharing", "expo-router"],
     "scheme": "airmouse",
     "experiments": {
-      "typedRoutes": true
+      "typedRoutes": true,
+      "inlineModules": {
+        "watchedDirectories": ["src"]
+      }
     }
   }
 }
