@@ -207,6 +207,8 @@ internal class HidComboDevice(
     val host = bluetooth.bondedDevice(address)
     if (host == null) {
       report(HidOperation.CONNECTION, HostNotPairedException(address))
+      // The JS list still shows the host, so it refreshes and the host disappears
+      onHostsChange()
       return
     }
     pairing.close()
