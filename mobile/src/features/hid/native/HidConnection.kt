@@ -3,8 +3,11 @@ package com.jeremylaby.airmouse.hid
 internal sealed interface HidConnection {
   fun toMap(): Map<String, Any>
 
-  data object Disconnected : HidConnection {
-    override fun toMap() = mapOf("state" to "disconnected")
+  data class Disconnected(val reason: DisconnectReason? = null) : HidConnection {
+    override fun toMap() = buildMap {
+      put("state", "disconnected")
+      if (reason != null) put("reason", reason.value)
+    }
   }
 
   data class Connecting(val host: HidHost) : HidConnection {

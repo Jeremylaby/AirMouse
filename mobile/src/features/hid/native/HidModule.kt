@@ -40,7 +40,7 @@ class HidModule : Module() {
       Unit
     }
 
-    Function("connection") { (device?.connection ?: HidConnection.Disconnected).toMap() }
+    Function("connection") { (device?.connection ?: HidConnection.Disconnected()).toMap() }
     Function("bondedHosts") { device?.bondedHosts().orEmpty().map { it.toMap() } }
 
     AsyncFunction("startPairing") Coroutine { ->

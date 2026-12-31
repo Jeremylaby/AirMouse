@@ -29,7 +29,7 @@ internal class HostLink(
 
   // Read from any thread
   @Volatile
-  var connection: HidConnection = HidConnection.Disconnected
+  var connection: HidConnection = HidConnection.Disconnected()
     private set
 
   // null when not connected
@@ -50,7 +50,7 @@ internal class HostLink(
   fun disconnect() {
     pickedHost = null
     closeLink()
-    setConnection(HidConnection.Disconnected)
+    setConnection(HidConnection.Disconnected())
   }
 
   fun onRegistered() {
@@ -59,7 +59,7 @@ internal class HostLink(
 
   fun onUnregistered() {
     link = null
-    setConnection(HidConnection.Disconnected)
+    setConnection(HidConnection.Disconnected())
   }
 
   fun onLinkChanged(device: BluetoothDevice, state: Int) {
@@ -72,7 +72,7 @@ internal class HostLink(
         setConnection(HidConnection.Connected(HidHost.of(device)))
       // The previous link was in the way
       isConnecting && (wasClosing || device != pickedHost) -> openLink()
-      state == BluetoothProfile.STATE_DISCONNECTED -> setConnection(HidConnection.Disconnected)
+      state == BluetoothProfile.STATE_DISCONNECTED -> setConnection(HidConnection.Disconnected())
     }
   }
 
@@ -88,7 +88,7 @@ internal class HostLink(
       delay(CONNECT_TIMEOUT_MS)
       closeLink()
       link = null
-      setConnection(HidConnection.Disconnected)
+      setConnection(HidConnection.Disconnected(DisconnectReason.TIMEOUT))
     }
     openLink()
   }
@@ -110,7 +110,7 @@ internal class HostLink(
     if (hid.connect(host)) {
       link = AndroidLink(host, BluetoothProfile.STATE_CONNECTING)
     } else {
-      setConnection(HidConnection.Disconnected)
+      setConnection(HidConnection.Disconnected())
     }
   }
 
@@ -123,6 +123,8 @@ internal class HostLink(
   private fun setConnection(next: HidConnection) {
     connectTimeout?.cancel()
     if (next == connection) return
+    // Keeps the reason, e.g. the link closing after a timeout is no new disconnect
+    if (next is HidConnection.Disconnected && connection is HidConnection.Disconnected) return
     connection = next
     onConnectionChange(next)
   }
