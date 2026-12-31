@@ -1,3 +1,4 @@
+import { FlickFilter } from '@/features/cursor/flick-filter';
 import { PixelAccumulator } from '@/features/cursor/pixel-accumulator';
 import type {
   Angles,
@@ -90,10 +91,24 @@ export function createCursorController(
   let prevT: number | null = null;
   const angles = new YawPitchAngles(motionConfig.maxGapMs);
   const pixels = new PixelAccumulator();
+  const flick = new FlickFilter(cfg);
 
   const clearMotion = (t: number, rates: Rates) => {
     angles.restart(t, rates);
     pixels.clear();
+    flick.reset();
+  };
+
+  // The flick filter keeps tracking, so a flick that trips busy still has
+  // its return swallowed after the freeze.
+  const freeze = (t: number, rates: Rates | null) => {
+    if (!rates) {
+      clearMotion(t, still);
+      return;
+    }
+    pixels.clear();
+    const turned = angles.step(t, rates);
+    if (cfg.flickFilter) flick.filter(t, rates, turned);
   };
 
   return {
@@ -111,17 +126,19 @@ export function createCursorController(
         return [];
       }
       if (busy && cfg.freezeWhenBusy) {
-        clearMotion(s.t, rates ?? still);
+        freeze(s.t, rates);
         return [];
       }
       if (!rates) {
         angles.restart(s.t, still);
+        flick.reset();
         return [];
       }
       const turned = angles.step(s.t, rates);
+      const kept = cfg.flickFilter ? flick.filter(s.t, rates, turned) : turned;
       // after a gap the px already owed stay, they were measured before it
       if (dt === null || !isUsableDt(dt)) return [];
-      pixels.add(toPixels(turned, cfg));
+      pixels.add(toPixels(kept, cfg));
       pixels.smooth(cfg.smoothing ** (dt / smoothingRefMs));
       const move = pixels.take();
       return move.x === 0 && move.y === 0
@@ -129,12 +146,16 @@ export function createCursorController(
         : [{ type: 'move', dx: move.x, dy: move.y }];
     },
     setConfig(next) {
+      // the filter was not fed while off, its history is stale
+      if (!cfg.flickFilter && next.flickFilter) flick.reset();
       cfg = next;
+      flick.setConfig(next);
     },
     reset() {
       prevT = null;
       angles.reset();
       pixels.clear();
+      flick.reset();
     },
   };
 }
