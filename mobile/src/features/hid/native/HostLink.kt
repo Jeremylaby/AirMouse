@@ -50,7 +50,8 @@ internal class HostLink(
   fun disconnect() {
     pickedHost = null
     closeLink()
-    setConnection(HidConnection.Disconnected())
+    // Also on stop() and openPairing: an old timeout or error is no reason for this one
+    setConnection(HidConnection.Disconnected(), replacesReason = true)
   }
 
   // After an error: forgets the host and the link, whatever state they were in
@@ -58,7 +59,7 @@ internal class HostLink(
     pickedHost = null
     HidErrors.catching({ HidErrors.log("Closing the link failed", it) }) { closeLink() }
     link = null
-    setConnection(HidConnection.Disconnected(DisconnectReason.ERROR))
+    setConnection(HidConnection.Disconnected(DisconnectReason.ERROR), replacesReason = true)
   }
 
   fun onRegistered() {
@@ -128,11 +129,13 @@ internal class HostLink(
     link = AndroidLink(device, BluetoothProfile.STATE_DISCONNECTING)
   }
 
-  private fun setConnection(next: HidConnection) {
+  private fun setConnection(next: HidConnection, replacesReason: Boolean = false) {
     connectTimeout?.cancel()
     if (next == connection) return
     // Keeps the reason, e.g. the link closing after a timeout is no new disconnect
-    if (next is HidConnection.Disconnected && connection is HidConnection.Disconnected) return
+    if (!replacesReason && next is HidConnection.Disconnected && connection is HidConnection.Disconnected) {
+      return
+    }
     connection = next
     onConnectionChange(next)
   }
