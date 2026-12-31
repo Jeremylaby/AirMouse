@@ -22,7 +22,7 @@ export function SettingsForm({
         <NumberField
           key={key}
           label={label}
-          valid={valid}
+          valid={(n) => valid(n, config)}
           value={config[key]}
           onChange={(n) => onChange({ ...config, [key]: n })}
         />
