@@ -59,7 +59,13 @@ internal class HidComboDevice(
 
   suspend fun start() = withContext(dispatcher) {
     watchHosts()
-    registration.start()
+    try {
+      registration.start()
+    } catch (e: CodedException) {
+      // A failed start leaves the registration stopped, so the watch stops too
+      hostsWatch?.cancel()
+      throw e
+    }
   }
 
   fun stop() {
