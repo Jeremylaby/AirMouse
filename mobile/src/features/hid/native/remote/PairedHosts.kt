@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.Flow
 
 // The hosts the phone is paired with
 internal interface PairedHosts {
-  // Only computers, safe from any thread
+  // Computers and devices of unknown class, not headphones, watches etc. Safe from any thread.
   fun all(): List<HidHost>
 
   // Any paired device with this address, null when there is none
