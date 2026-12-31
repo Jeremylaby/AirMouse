@@ -197,9 +197,56 @@ describe('through the controller', () => {
   });
 
   test('repeated flicks add up, like lifting a mouse', () => {
-    const pause: Segment = { type: 'rest', ms: 150 };
-    const { total } = run([flickRight, backLeft, pause, flickRight, backLeft]);
+    const { total } = run([flickRight, backLeft, flickRight, backLeft, rest]);
     expect(Math.abs(total.x - 2 * flickPx)).toBeLessThan(2 * tolerancePx);
+  });
+
+  test('three quick flicks without pauses add up', () => {
+    const { moves, total } = run([
+      flickRight,
+      backLeft,
+      flickRight,
+      backLeft,
+      flickRight,
+      backLeft,
+      rest,
+    ]);
+    expect(Math.abs(total.x - 3 * flickPx)).toBeLessThan(3 * tolerancePx);
+    expect(moves.every((m) => m.x >= 0)).toBe(true);
+  });
+
+  test('flickCalmMs 0 needs no calm and does not crash', () => {
+    const { total } = run([flickRight, backLeft, rest], { flickCalmMs: 0 });
+    expect(Math.abs(total.x - flickPx)).toBeLessThan(tolerancePx);
+  });
+
+  test('turning the filter on starts with a fresh history', () => {
+    // calm while on, pointing while off, then a fast small move right after
+    // turning it on: no calm before it, so its way back is tracked
+    const frames = motionStream([
+      calm,
+      { type: 'turn', yaw: 20, pitch: 0, ms: 600 },
+      { type: 'turn', yaw: 3, pitch: 0, ms: 20 },
+      { type: 'turn', yaw: -3, pitch: 0, ms: 60 },
+      rest,
+    ]);
+    const totalX = (switchFilter: boolean) => {
+      const controller = createCursorController({
+        ...config,
+        flickFilter: false,
+      });
+      let x = 0;
+      for (const { sample, busy, gestures } of frames) {
+        if (switchFilter && sample.t === 0) controller.setConfig(config);
+        if (switchFilter && sample.t === 200)
+          controller.setConfig({ ...config, flickFilter: false });
+        if (switchFilter && sample.t === 800) controller.setConfig(config);
+        for (const c of controller.update(sample, { gestures, busy }))
+          if (c.type === 'move') x += c.dx;
+      }
+      return x;
+    };
+    expect(Math.abs(totalX(true) - totalX(false))).toBeLessThanOrEqual(1);
   });
 
   test('a move in the flick direction continues the cursor', () => {
