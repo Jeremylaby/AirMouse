@@ -55,7 +55,9 @@ class HidModule : Module() {
     Function("connect") { address: String ->
       val device = device
       if (device == null) {
-        sendError(HidNotSupportedException(), HidOperation.CONNECTION)
+        HidErrors.catching({ HidErrors.log("Sending an event to JS failed", it) }) {
+          sendError(HidNotSupportedException(), HidOperation.CONNECTION)
+        }
       } else {
         device.connect(address)
       }

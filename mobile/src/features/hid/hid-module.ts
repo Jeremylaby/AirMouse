@@ -32,7 +32,7 @@ declare class HidModule
   startPairing(): Promise<boolean>;
   // Never throws. Errors come as onError with operation 'connection':
   // ERR_HID_NOT_SUPPORTED, ERR_HID_STOPPED (start() not called yet, or stopped),
-  // ERR_HOST_NOT_PAIRED (then disconnected).
+  // ERR_HOST_NOT_PAIRED (nothing changes; refresh bondedHosts()).
   connect(address: string): void;
   disconnect(): void;
 }

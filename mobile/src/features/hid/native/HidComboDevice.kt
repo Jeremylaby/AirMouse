@@ -206,7 +206,6 @@ internal class HidComboDevice(
     }
     val host = bluetooth.bondedDevice(address)
     if (host == null) {
-      dropHost()
       report(HidOperation.CONNECTION, HostNotPairedException(address))
       return
     }
