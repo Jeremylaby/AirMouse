@@ -91,12 +91,24 @@ export function createCursorController(
   let prevT: number | null = null;
   const angles = new YawPitchAngles(motionConfig.maxGapMs);
   const pixels = new PixelAccumulator();
-  let flick = new FlickFilter(cfg);
+  const flick = new FlickFilter(cfg);
 
   const clearMotion = (t: number, rates: Rates) => {
     angles.restart(t, rates);
     pixels.clear();
     flick.reset();
+  };
+
+  // The flick filter keeps tracking, so a flick that trips busy still has
+  // its return swallowed after the freeze.
+  const freeze = (t: number, rates: Rates | null) => {
+    if (!rates) {
+      clearMotion(t, still);
+      return;
+    }
+    pixels.clear();
+    const turned = angles.step(t, rates);
+    if (cfg.flickFilter) flick.filter(t, rates, turned);
   };
 
   return {
@@ -114,11 +126,12 @@ export function createCursorController(
         return [];
       }
       if (busy && cfg.freezeWhenBusy) {
-        clearMotion(s.t, rates ?? still);
+        freeze(s.t, rates);
         return [];
       }
       if (!rates) {
         angles.restart(s.t, still);
+        flick.reset();
         return [];
       }
       const turned = angles.step(s.t, rates);
@@ -134,7 +147,7 @@ export function createCursorController(
     },
     setConfig(next) {
       cfg = next;
-      flick = new FlickFilter(next);
+      flick.setConfig(next);
     },
     reset() {
       prevT = null;

@@ -10,9 +10,11 @@ export type CursorConfig = {
   flickMaxDeg: number; // deg, a longer move is normal pointing
   flickMaxMs: number; // ms, a longer move is normal pointing
   flickRestSpeed: number; // deg/s, below this the hand is still
+  flickCalmMs: number; // ms of calm needed before a flick
+  flickCalmDeg: number; // deg, most the hand may turn in flickCalmMs and stay calm
   flickReturnRatio: number; // share of the flick angle swallowed on the way back
-  flickReturnTimeFactor: number; // return swallowed for flick duration × this
-  flickPauseMs: number; // ms still after a flick that ends the swallowing
+  flickReturnTimeFactor: number; // hold and return each last at most flick duration × this
+  flickPauseMs: number; // ms still during the return that ends the swallowing
 };
 
 export const cursorConfig: CursorConfig = {
@@ -26,9 +28,12 @@ export const cursorConfig: CursorConfig = {
   flickFilter: true,
   flickMinSpeed: 150,
   flickMaxDeg: 15,
-  flickMaxMs: 250,
+  // a sine-shaped 15° turn peaking at 150 deg/s takes ~150 ms
+  flickMaxMs: 150,
   flickRestSpeed: 20,
+  flickCalmMs: 100,
+  flickCalmDeg: 0.5,
   flickReturnRatio: 1.2,
-  flickReturnTimeFactor: 5,
+  flickReturnTimeFactor: 3,
   flickPauseMs: 150,
 };
