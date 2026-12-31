@@ -43,7 +43,7 @@ internal class HidProfileProxy(
 
   // Called on the main thread
   override fun onServiceConnected(profile: Int, connected: BluetoothProfile) {
-    scope.launch {
+    val job = scope.launch {
       if (isClosed) {
         bluetooth.closeProxy(profile, connected)
         return@launch
@@ -51,6 +51,8 @@ internal class HidProfileProxy(
       proxy.value = connected as BluetoothHidDevice
       onConnected()
     }
+    // The job never runs once destroy() cancelled the scope, so the proxy would stay bound
+    job.invokeOnCompletion { cause -> if (cause != null) bluetooth.closeProxy(profile, connected) }
   }
 
   // Called on the main thread
