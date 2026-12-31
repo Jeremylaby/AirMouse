@@ -7,17 +7,6 @@ private const val REPORT_ID = 1
 
 // Keeps no state: a combo is pressed and released at once, so no key is ever held.
 internal object HidKeyboard {
-  fun reportsFor(keys: KeyCombo): List<HidReport> {
-    val modifiers = keys.modifiers.fold(0) { mask, modifier -> mask or modifier.mask }
-    return listOf(report(modifiers, keys.key.usage), currentReport())
-  }
-
-  fun currentReport(): HidReport = report(modifiers = 0, usage = 0)
-
-  // Modifiers, a reserved byte, then up to 6 keys
-  private fun report(modifiers: Int, usage: Int) =
-    HidReport(REPORT_ID, bytesOf(modifiers, 0, usage, 0, 0, 0, 0, 0))
-
   val DESCRIPTOR = bytesOf(
     0x05, 0x01, // Usage Page (Generic Desktop)
     0x09, 0x06, // Usage (Keyboard)
@@ -43,4 +32,15 @@ internal object HidKeyboard {
     0x81, 0x00, //   Input (Data, Array), keys
     0xC0, //       End Collection
   )
+
+  fun reportsFor(keys: KeyCombo): List<HidReport> {
+    val modifiers = keys.modifiers.fold(0) { mask, modifier -> mask or modifier.mask }
+    return listOf(report(modifiers, keys.key.usage), currentReport())
+  }
+
+  fun currentReport(): HidReport = report(modifiers = 0, usage = 0)
+
+  // Modifiers, a reserved byte, then up to 6 keys
+  private fun report(modifiers: Int, usage: Int) =
+    HidReport(REPORT_ID, bytesOf(modifiers, 0, usage, 0, 0, 0, 0, 0))
 }
