@@ -28,9 +28,7 @@ import com.jeremylaby.airmouse.hid.virtual.HidKeyboard
 import com.jeremylaby.airmouse.hid.virtual.HidMouse
 import com.jeremylaby.airmouse.hid.virtual.HidReport
 import expo.modules.kotlin.exception.CodedException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,9 +42,9 @@ internal class HidComboDevice(
   listener: HidComboDeviceListener,
 ) : HidRegistrationListener {
   private val events = HidEvents(listener)
-  private val errors: HidErrorHandler = HidErrorHandler(events::error, recoveries()) { scope }
   private val dispatcher = Dispatchers.IO.limitedParallelism(1)
-  private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + dispatcher + errors.uncaught)
+  private val errors = HidErrorHandler(events::error, recoveries(), dispatcher)
+  private val scope = errors.scope
   private val registration =
     HidRegistration(bluetooth, scope, HidKeyboard.DESCRIPTOR + HidMouse.DESCRIPTOR, this)
   private val hosts = HostsWatcher(bluetooth, scope, events::hostsChanged)

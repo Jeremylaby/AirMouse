@@ -1,8 +1,10 @@
 package com.jeremylaby.airmouse.hid.errors
 
 import expo.modules.kotlin.exception.CodedException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -14,11 +16,13 @@ import kotlinx.coroutines.launch
 internal class HidErrorHandler(
   private val onError: (HidOperation, CodedException) -> Unit,
   private val recoveries: Map<HidOperation, (CodedException) -> Unit>,
-  // Read lazily: the scope is built with uncaught below
-  private val scope: () -> CoroutineScope,
+  dispatcher: CoroutineDispatcher,
 ) {
-  // The scope's last resort for errors no operation caught, e.g. in a timer
-  val uncaught = CoroutineExceptionHandler { _, error -> onUncaught(error) }
+  // The scope all parts run in. Its handler is the last resort for errors no operation caught,
+  // e.g. in a timer.
+  val scope = CoroutineScope(
+    SupervisorJob() + dispatcher + CoroutineExceptionHandler { _, error -> onUncaught(error) },
+  )
 
   // A cancellation passes on, any other error is handled
   fun guard(operation: HidOperation, block: () -> Unit) =
@@ -36,7 +40,6 @@ internal class HidErrorHandler(
 
   private fun onUncaught(error: Throwable) {
     HidErrors.log("Uncaught error", error)
-    val scope = scope()
     if (!scope.isActive) return
     scope.launch {
       // Nothing may escape here, or the handler would run again and again
