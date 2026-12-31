@@ -77,9 +77,11 @@ internal class HidComboDevice(
     }
   }
 
+  // Throws on the caller's thread, before any work is queued
   fun connect(address: String) {
+    if (!registration.isStarted) throw HidStoppedException()
+    val host = bluetooth.bondedDevice(address) ?: throw HostNotPairedException(address)
     scope.launch {
-      val host = bluetooth.bondedDevice(address) ?: return@launch
       pairing.close()
       if (!link.isPicked(host)) reports.releaseButtons()
       link.connect(host)

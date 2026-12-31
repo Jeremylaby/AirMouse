@@ -49,9 +49,10 @@ class HidModule : Module() {
       if (accepted) device.openPairing(PAIRING_SECONDS)
       accepted
     }
-    Function("connect") { address: String -> device?.connect(address) }
+    Function("connect") { address: String -> requireDevice().connect(address) }
     Function("disconnect") { device?.disconnect() }
 
+    // Never throw: called for every sample. Dropped while no host is connected or HID is not started.
     Function("sendMouse") { command: MouseCommand -> device?.sendMouse(command) }
     Function("sendKeys") { keys: KeyCombo -> device?.sendKeys(keys) }
   }

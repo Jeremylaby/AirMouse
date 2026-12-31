@@ -45,6 +45,8 @@ internal class HidRegistration(
   private var isForeground = true
   private var isRegistered = false
 
+  // Read from any thread
+  @Volatile
   var isStarted = false
     private set
 

@@ -30,7 +30,13 @@ internal class HidUnavailableException : CodedException(
 
 internal class HidStoppedException : CodedException(
   "ERR_HID_STOPPED",
-  "The HID device was stopped before it was registered",
+  "The HID device is not started, or was stopped before it was registered",
+  null,
+)
+
+internal class HostNotPairedException(address: String) : CodedException(
+  "ERR_HOST_NOT_PAIRED",
+  "The phone is not paired with $address",
   null,
 )
 
