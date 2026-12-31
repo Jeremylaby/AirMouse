@@ -8,8 +8,8 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import com.jeremylaby.airmouse.hid.errors.HidErrors
 import com.jeremylaby.airmouse.hid.remote.HidHost
+import com.jeremylaby.airmouse.hid.transport.HidReport
 import com.jeremylaby.airmouse.hid.transport.LinkState
-import com.jeremylaby.airmouse.hid.virtual.HidReport
 import kotlinx.coroutines.CompletableDeferred
 
 // Android's callback for one attempt to register. Android may still call it after the next attempt

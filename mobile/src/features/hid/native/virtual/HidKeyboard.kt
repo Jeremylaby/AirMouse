@@ -1,6 +1,7 @@
 package com.jeremylaby.airmouse.hid.virtual
 
 import com.jeremylaby.airmouse.hid.commands.KeyCombo
+import com.jeremylaby.airmouse.hid.transport.HidReport
 
 private const val REPORT_ID = 1
 

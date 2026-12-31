@@ -5,9 +5,9 @@ import android.bluetooth.BluetoothDevice
 import android.os.Build
 import androidx.annotation.RequiresApi
 import com.jeremylaby.airmouse.hid.remote.HidHost
+import com.jeremylaby.airmouse.hid.transport.HidReport
 import com.jeremylaby.airmouse.hid.transport.HidTransport
 import com.jeremylaby.airmouse.hid.transport.HidTransportListener
-import com.jeremylaby.airmouse.hid.virtual.HidReport
 import kotlinx.coroutines.CoroutineScope
 
 // The transport over Android's Bluetooth HID Device profile. Turns hosts back into Android devices.

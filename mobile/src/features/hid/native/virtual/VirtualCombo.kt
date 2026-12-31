@@ -2,6 +2,7 @@ package com.jeremylaby.airmouse.hid.virtual
 
 import com.jeremylaby.airmouse.hid.commands.KeyCombo
 import com.jeremylaby.airmouse.hid.commands.MouseCommand
+import com.jeremylaby.airmouse.hid.transport.HidReport
 
 // The mouse + keyboard the host sees: its descriptor, its reports and the buttons it holds.
 internal class VirtualCombo {

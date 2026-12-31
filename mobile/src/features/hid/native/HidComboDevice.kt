@@ -1,11 +1,5 @@
 package com.jeremylaby.airmouse.hid
 
-import android.annotation.SuppressLint
-import android.os.Build
-import androidx.annotation.RequiresApi
-import com.jeremylaby.airmouse.hid.bluetooth.BluetoothHidTransport
-import com.jeremylaby.airmouse.hid.bluetooth.PhoneBluetooth
-import com.jeremylaby.airmouse.hid.bluetooth.BondedHosts
 import com.jeremylaby.airmouse.hid.commands.KeyCombo
 import com.jeremylaby.airmouse.hid.commands.MouseCommand
 import com.jeremylaby.airmouse.hid.connection.HidConnection
@@ -20,11 +14,13 @@ import com.jeremylaby.airmouse.hid.events.HidComboDeviceListener
 import com.jeremylaby.airmouse.hid.events.HidEvents
 import com.jeremylaby.airmouse.hid.remote.HidHost
 import com.jeremylaby.airmouse.hid.remote.HostsWatcher
+import com.jeremylaby.airmouse.hid.remote.PairedHosts
 import com.jeremylaby.airmouse.hid.remote.PairingWindow
 import com.jeremylaby.airmouse.hid.sending.ReportSender
+import com.jeremylaby.airmouse.hid.transport.HidReport
+import com.jeremylaby.airmouse.hid.transport.HidTransportFactory
 import com.jeremylaby.airmouse.hid.transport.HidTransportListener
 import com.jeremylaby.airmouse.hid.transport.LinkState
-import com.jeremylaby.airmouse.hid.virtual.HidReport
 import com.jeremylaby.airmouse.hid.virtual.VirtualCombo
 import expo.modules.kotlin.exception.CodedException
 import kotlinx.coroutines.Dispatchers
@@ -34,10 +30,9 @@ import kotlinx.coroutines.withContext
 
 // The phone as a mouse + keyboard. Composes the parts and passes commands and signals between them.
 // Public methods may be called from any thread; the work of all parts runs in order on one dispatcher.
-@RequiresApi(Build.VERSION_CODES.P)
-@SuppressLint("MissingPermission")
 internal class HidComboDevice(
-  private val bluetooth: PhoneBluetooth,
+  private val paired: PairedHosts,
+  transports: HidTransportFactory,
   listener: HidComboDeviceListener,
 ) : HidTransportListener {
   private val events = HidEvents(listener)
@@ -45,8 +40,7 @@ internal class HidComboDevice(
   private val errors = HidErrorHandler(events::error, recoveries(), dispatcher)
   private val scope = errors.scope
   private val combo = VirtualCombo()
-  private val transport = BluetoothHidTransport(bluetooth, scope, combo.descriptor, this)
-  private val paired = BondedHosts(bluetooth)
+  private val transport = transports.create(scope, combo.descriptor, this)
   private val hosts = HostsWatcher(paired, scope, events::hostsChanged)
   private val pairing = PairingWindow(scope, paired)
   private val link = HostLink(transport, scope, ::onConnectionChange)

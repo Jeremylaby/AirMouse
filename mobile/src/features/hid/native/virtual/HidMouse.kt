@@ -3,6 +3,7 @@ package com.jeremylaby.airmouse.hid.virtual
 import com.jeremylaby.airmouse.hid.commands.MouseButton
 import com.jeremylaby.airmouse.hid.commands.MouseCommand
 import com.jeremylaby.airmouse.hid.commands.MouseCommandType
+import com.jeremylaby.airmouse.hid.transport.HidReport
 
 private const val REPORT_ID = 2
 private const val MAX_DELTA = 32767

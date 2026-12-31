@@ -1,7 +1,6 @@
 package com.jeremylaby.airmouse.hid.transport
 
 import com.jeremylaby.airmouse.hid.remote.HidHost
-import com.jeremylaby.airmouse.hid.virtual.HidReport
 import expo.modules.kotlin.exception.CodedException
 
 // What the transport tells the device. Called synchronously on the device's dispatcher.

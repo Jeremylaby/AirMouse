@@ -2,6 +2,8 @@ package com.jeremylaby.airmouse.hid.js
 
 import android.os.Build
 import com.jeremylaby.airmouse.hid.HidComboDevice
+import com.jeremylaby.airmouse.hid.bluetooth.BluetoothHidTransport
+import com.jeremylaby.airmouse.hid.bluetooth.BondedHosts
 import com.jeremylaby.airmouse.hid.bluetooth.DiscoverableContract
 import com.jeremylaby.airmouse.hid.bluetooth.PhoneBluetooth
 import com.jeremylaby.airmouse.hid.commands.KeyCombo
@@ -11,6 +13,7 @@ import com.jeremylaby.airmouse.hid.errors.HidErrors
 import com.jeremylaby.airmouse.hid.errors.HidNotSupportedException
 import com.jeremylaby.airmouse.hid.errors.HidOperation
 import com.jeremylaby.airmouse.hid.events.HidComboDeviceListener
+import com.jeremylaby.airmouse.hid.transport.HidTransportFactory
 import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
@@ -83,7 +86,10 @@ class HidModule : Module() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
     val context = appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost()
     val bluetooth = PhoneBluetooth.of(context) ?: return null
-    return HidComboDevice(bluetooth, EventSender())
+    val transports = HidTransportFactory { scope, descriptor, listener ->
+      BluetoothHidTransport(bluetooth, scope, descriptor, listener)
+    }
+    return HidComboDevice(BondedHosts(bluetooth), transports, EventSender())
   }
 
   private fun requireDevice() = device ?: throw HidNotSupportedException()
