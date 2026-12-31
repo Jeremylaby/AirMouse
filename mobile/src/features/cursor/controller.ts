@@ -1,3 +1,4 @@
+import { FlickFilter } from '@/features/cursor/flick-filter';
 import { PixelAccumulator } from '@/features/cursor/pixel-accumulator';
 import type {
   Angles,
@@ -90,10 +91,12 @@ export function createCursorController(
   let prevT: number | null = null;
   const angles = new YawPitchAngles(motionConfig.maxGapMs);
   const pixels = new PixelAccumulator();
+  let flick = new FlickFilter(cfg);
 
   const clearMotion = (t: number, rates: Rates) => {
     angles.restart(t, rates);
     pixels.clear();
+    flick.reset();
   };
 
   return {
@@ -119,9 +122,10 @@ export function createCursorController(
         return [];
       }
       const turned = angles.step(s.t, rates);
+      const kept = cfg.flickFilter ? flick.filter(s.t, rates, turned) : turned;
       // after a gap the px already owed stay, they were measured before it
       if (dt === null || !isUsableDt(dt)) return [];
-      pixels.add(toPixels(turned, cfg));
+      pixels.add(toPixels(kept, cfg));
       pixels.smooth(cfg.smoothing ** (dt / smoothingRefMs));
       const move = pixels.take();
       return move.x === 0 && move.y === 0
@@ -130,11 +134,13 @@ export function createCursorController(
     },
     setConfig(next) {
       cfg = next;
+      flick = new FlickFilter(next);
     },
     reset() {
       prevT = null;
       angles.reset();
       pixels.clear();
+      flick.reset();
     },
   };
 }
