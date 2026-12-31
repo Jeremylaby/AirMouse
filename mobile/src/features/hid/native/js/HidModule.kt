@@ -10,6 +10,7 @@ import com.jeremylaby.airmouse.hid.connection.HidConnection
 import com.jeremylaby.airmouse.hid.errors.HidErrors
 import com.jeremylaby.airmouse.hid.errors.HidNotSupportedException
 import com.jeremylaby.airmouse.hid.errors.HidOperation
+import com.jeremylaby.airmouse.hid.events.HidComboDeviceListener
 import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions

@@ -18,8 +18,8 @@ import com.jeremylaby.airmouse.hid.errors.HidInternalException
 import com.jeremylaby.airmouse.hid.errors.HidOperation
 import com.jeremylaby.airmouse.hid.errors.HidStoppedException
 import com.jeremylaby.airmouse.hid.errors.HostNotPairedException
-import com.jeremylaby.airmouse.hid.js.HidComboDeviceListener
-import com.jeremylaby.airmouse.hid.js.HidEvents
+import com.jeremylaby.airmouse.hid.events.HidComboDeviceListener
+import com.jeremylaby.airmouse.hid.events.HidEvents
 import com.jeremylaby.airmouse.hid.remote.HidHost
 import com.jeremylaby.airmouse.hid.remote.HostsWatcher
 import com.jeremylaby.airmouse.hid.remote.PairingWindow

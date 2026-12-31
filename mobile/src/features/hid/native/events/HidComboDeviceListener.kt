@@ -1,4 +1,4 @@
-package com.jeremylaby.airmouse.hid.js
+package com.jeremylaby.airmouse.hid.events
 
 import com.jeremylaby.airmouse.hid.connection.HidConnection
 import com.jeremylaby.airmouse.hid.errors.HidOperation
