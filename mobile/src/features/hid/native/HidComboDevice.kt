@@ -24,6 +24,7 @@ internal class HidComboDevice(
   private val bluetooth: PhoneBluetooth,
   listener: HidComboDeviceListener,
 ) : HidRegistrationListener {
+  private val events = HidEvents(listener)
   private val dispatcher = Dispatchers.IO.limitedParallelism(1)
 
   // The handler is the last resort for errors no operation caught, e.g. in a timer
@@ -31,12 +32,10 @@ internal class HidComboDevice(
     CoroutineScope(SupervisorJob() + dispatcher + CoroutineExceptionHandler { _, e -> onUncaught(e) })
   private val registration =
     HidRegistration(bluetooth, scope, HidKeyboard.DESCRIPTOR + HidMouse.DESCRIPTOR, this)
-  private val hosts = HostsWatcher(bluetooth, scope, ::onHostsChange)
+  private val hosts = HostsWatcher(bluetooth, scope, events::hostsChanged)
   private val pairing = PairingWindow(scope)
   private val link = HostLink(registration, scope, ::onConnectionChange)
   private val reports = ReportSender(registration, link, scope, ::onReportFailure)
-
-  private var listener: HidComboDeviceListener? = listener
 
   val connection: HidConnection get() = link.connection
 
@@ -57,7 +56,7 @@ internal class HidComboDevice(
 
   fun destroy() {
     scope.launch {
-      listener = null
+      events.clear()
       try {
         HidErrors.catching({ HidErrors.log("Shutting down failed", it) }) { shutDown() }
       } finally {
@@ -106,7 +105,7 @@ internal class HidComboDevice(
   }
 
   override fun onRegistered() {
-    notify { it.onRegistrationChange(null) }
+    events.registrationChanged(null)
     guard(HidOperation.CONNECTION) { link.onRegistered() }
   }
 
@@ -116,7 +115,7 @@ internal class HidComboDevice(
 
   override fun onFailed(error: CodedException) {
     // JS shows the problem and retries with stop() and start()
-    notify { it.onRegistrationChange(error.code) }
+    events.registrationChanged(error.code)
     if (error is HidInternalException) report(HidOperation.REGISTRATION, error)
   }
 
@@ -132,13 +131,9 @@ internal class HidComboDevice(
     return reports.currentReport(id)
   }
 
-  private fun onHostsChange() {
-    notify { it.onHostsChange() }
-  }
-
   private fun onConnectionChange(connection: HidConnection) {
     if (connection !is HidConnection.Connected) reports.onLinkEnded()
-    notify { it.onConnectionChange(connection) }
+    events.connectionChanged(connection)
   }
 
   // Sending goes on: the next report may get through
@@ -181,7 +176,7 @@ internal class HidComboDevice(
           hosts.stop()
           reset()
           registration.stop()
-          notify { it.onRegistrationChange(error.code) }
+          events.registrationChanged(error.code)
         }
         HidOperation.REPORT -> Unit
       }
@@ -189,13 +184,7 @@ internal class HidComboDevice(
   }
 
   private fun report(operation: HidOperation, error: CodedException) {
-    notify { it.onError(error.code, operation, error.message.orEmpty()) }
-  }
-
-  // Reporting never throws: an error from it would start a new recovery and report again
-  private inline fun notify(event: (HidComboDeviceListener) -> Unit) {
-    val target = listener ?: return
-    HidErrors.catching({ HidErrors.log("Sending an event to JS failed", it) }) { event(target) }
+    events.error(operation, error)
   }
 
   // Checked here, in order, so a connect queued before stop() does not pick the host again
@@ -208,7 +197,7 @@ internal class HidComboDevice(
     if (host == null) {
       report(HidOperation.CONNECTION, HostNotPairedException(address))
       // The JS list still shows the host, so it refreshes and the host disappears
-      onHostsChange()
+      events.hostsChanged()
       return
     }
     pairing.close()
