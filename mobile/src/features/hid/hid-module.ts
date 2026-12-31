@@ -13,7 +13,7 @@ type HidModuleEvents = {
   onError: (error: HidError) => void;
 };
 
-// Implemented in native/HidModule.kt
+// Implemented in native/js/HidModule.kt
 declare class HidModule
   extends NativeModule<HidModuleEvents>
   implements HostOutput
