@@ -5,7 +5,7 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import com.jeremylaby.airmouse.hid.bluetooth.BluetoothHidTransport
 import com.jeremylaby.airmouse.hid.bluetooth.PhoneBluetooth
-import com.jeremylaby.airmouse.hid.bluetooth.toHidHost
+import com.jeremylaby.airmouse.hid.bluetooth.BondedHosts
 import com.jeremylaby.airmouse.hid.commands.KeyCombo
 import com.jeremylaby.airmouse.hid.commands.MouseCommand
 import com.jeremylaby.airmouse.hid.connection.HidConnection
@@ -46,8 +46,9 @@ internal class HidComboDevice(
   private val scope = errors.scope
   private val combo = VirtualCombo()
   private val transport = BluetoothHidTransport(bluetooth, scope, combo.descriptor, this)
-  private val hosts = HostsWatcher(bluetooth, scope, events::hostsChanged)
-  private val pairing = PairingWindow(scope, bluetooth)
+  private val paired = BondedHosts(bluetooth)
+  private val hosts = HostsWatcher(paired, scope, events::hostsChanged)
+  private val pairing = PairingWindow(scope, paired)
   private val link = HostLink(transport, scope, ::onConnectionChange)
 
   // A failed report is dropped, sending goes on: the next one may get through
@@ -150,7 +151,7 @@ internal class HidComboDevice(
       errors.report(HidOperation.CONNECTION, HidStoppedException())
       return
     }
-    val host = bluetooth.bondedDevice(address)?.toHidHost()
+    val host = paired.find(address)
     if (host == null) {
       errors.report(HidOperation.CONNECTION, HostNotPairedException(address))
       // The JS list still shows the host, so it refreshes and the host disappears

@@ -3,7 +3,6 @@ package com.jeremylaby.airmouse.hid.bluetooth
 import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
@@ -22,12 +21,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 
-private val HOST_CLASSES = setOf(
-  BluetoothClass.Device.Major.COMPUTER,
-  BluetoothClass.Device.Major.UNCATEGORIZED,
-)
-
-// The phone's Bluetooth adapter: is it ready to use, and which hosts is it paired with.
+// The phone's Bluetooth adapter: is it ready to use, and which devices is it bonded with.
 @SuppressLint("MissingPermission")
 internal class PhoneBluetooth private constructor(
   private val context: Context,
@@ -57,12 +51,9 @@ internal class PhoneBluetooth private constructor(
       .filter { it.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR) != BluetoothDevice.BOND_BONDING }
       .map {}
 
-  // Leaves out headphones, watches etc.
-  fun bondedHosts(): List<BluetoothDevice> =
-    bondedDevices().filter { it.bluetoothClass == null || it.bluetoothClass.majorDeviceClass in HOST_CLASSES }
-
-  fun bondedDevice(address: String): BluetoothDevice? =
-    bondedDevices().find { it.address == address }
+  // Empty without the permissions
+  fun bondedDevices(): Set<BluetoothDevice> =
+    if (missingPermissions().isEmpty()) adapter.bondedDevices.orEmpty() else emptySet()
 
   fun remoteDevice(address: String): BluetoothDevice = adapter.getRemoteDevice(address)
 
@@ -80,9 +71,6 @@ internal class PhoneBluetooth private constructor(
     context.registerReceiver(receiver, IntentFilter(action))
     awaitClose { context.unregisterReceiver(receiver) }
   }
-
-  private fun bondedDevices(): Set<BluetoothDevice> =
-    if (missingPermissions().isEmpty()) adapter.bondedDevices.orEmpty() else emptySet()
 
   private fun missingPermissions(): List<String> {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return emptyList()
