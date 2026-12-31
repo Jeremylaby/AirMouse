@@ -146,6 +146,8 @@ export function createCursorController(
         : [{ type: 'move', dx: move.x, dy: move.y }];
     },
     setConfig(next) {
+      // the filter was not fed while off, its history is stale
+      if (!cfg.flickFilter && next.flickFilter) flick.reset();
       cfg = next;
       flick.setConfig(next);
     },

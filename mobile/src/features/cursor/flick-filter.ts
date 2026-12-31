@@ -105,7 +105,8 @@ export class FlickFilter {
 
   filter(t: number, rates: Rates, turned: Angles): Angles {
     const kept = this.step(t, rates, turned);
-    this.remember(t, turned);
+    // a swallowed return counts as calm, so flicks can follow each other
+    this.remember(t, kept);
     return kept;
   }
 
@@ -123,13 +124,17 @@ export class FlickFilter {
     return this.rest(t, rates, turned);
   }
 
-  private remember(t: number, turned: Angles): void {
+  private remember(t: number, kept: Angles): void {
     this.trackedSince ??= t;
-    this.recent.push({ t, deg: length(turned) });
-    while (this.recent[0].t <= t - this.config.flickCalmMs) this.recent.shift();
+    this.recent.push({ t, deg: length(kept) });
+    while (
+      this.recent.length > 0 &&
+      this.recent[0].t <= t - this.config.flickCalmMs
+    )
+      this.recent.shift();
   }
 
-  // calm: the hand turned less than flickCalmDeg over the last flickCalmMs
+  // calm: the cursor turned less than flickCalmDeg over the last flickCalmMs
   private isCalm(t: number): boolean {
     const c = this.config;
     if (this.trackedSince === null || t - this.trackedSince < c.flickCalmMs)
